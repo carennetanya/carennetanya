@@ -35,8 +35,8 @@ const itemLook: Record<SectionKey, [number, number, number]> = {
 function homeOf(aspect: number) {
   const portrait = aspect < 1;
   const halfWidth = portrait ? 2.3 : 4.4;
-  const radius = Math.max(halfWidth / (TAN * aspect), 11.6);
-  return { radius, pivot: new V(portrait ? 0.85 : 0.8, 2.9, 0) };
+  const radius = Math.max(halfWidth / (TAN * aspect), 13.2);
+  return { radius, pivot: new V(portrait ? 0.85 : 0.8, 3.0, 0) };
 }
 
 function spherical(out: THREE.Vector3, pivot: THREE.Vector3, r: number, azimuth: number, elevation: number) {

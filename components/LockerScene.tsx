@@ -5,6 +5,7 @@ import { Canvas } from "@react-three/fiber";
 import { Html, useCursor } from "@react-three/drei";
 import CameraRig from "./CameraRig";
 import Locker from "./Locker";
+import Bedroom from "./Bedroom";
 import { SECTIONS, type IntroState, type SectionKey } from "@/lib/types";
 
 const LABELS: Record<SectionKey, { at: [number, number, number]; text: string }> = {
@@ -57,19 +58,15 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
           intensity={2.2}
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-12}
-          shadow-camera-right={12}
-          shadow-camera-top={12}
-          shadow-camera-bottom={-5}
+          shadow-camera-left={-16}
+          shadow-camera-right={18}
+          shadow-camera-top={14}
+          shadow-camera-bottom={-8}
           shadow-camera-near={1}
-          shadow-camera-far={40}
+          shadow-camera-far={60}
           shadow-bias={-0.0006}
         />
         <pointLight position={[0, 3.2, 0.3]} intensity={4} distance={5} decay={1.4} color="#fff0dc" />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[80, 40]} />
-          <shadowMaterial opacity={0.16} />
-        </mesh>
 
         <CameraRig
           go={go && fontsReady}
@@ -79,6 +76,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
         />
         {fontsReady && (
           <>
+            <Bedroom />
             <Locker intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (

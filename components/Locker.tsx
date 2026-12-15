@@ -19,7 +19,7 @@ const easeOutBack = (t: number) => {
 };
 
 /* ---------- small building blocks ---------- */
-function Box({ s, p = [0, 0, 0], r = [0, 0, 0], c = "#fff", ro = 0.7, m }: {
+export function Box({ s, p = [0, 0, 0], r = [0, 0, 0], c = "#fff", ro = 0.7, m }: {
   s: V3; p?: V3; r?: V3; c?: string; ro?: number; m?: THREE.Material | THREE.Material[];
 }) {
   return (
@@ -29,7 +29,7 @@ function Box({ s, p = [0, 0, 0], r = [0, 0, 0], c = "#fff", ro = 0.7, m }: {
     </mesh>
   );
 }
-function Cyl({ r, h, p, rot = [0, 0, 0], c, ro = 0.5 }: { r: number; h: number; p: V3; rot?: V3; c: string; ro?: number }) {
+export function Cyl({ r, h, p, rot = [0, 0, 0], c, ro = 0.5 }: { r: number; h: number; p: V3; rot?: V3; c: string; ro?: number }) {
   return (
     <mesh position={p} rotation={rot} castShadow receiveShadow>
       <cylinderGeometry args={[r, r, h, 32]} />

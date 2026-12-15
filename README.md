@@ -7,6 +7,9 @@ closed lockers, swings round to face them while descending and dollying in, and 
 opens on the way. Click the ID card, turntable, folders or typewriter to fly in and open
 About, Skills, Selected work and Contact.
 
+The lockers stand in a 3D cutaway bedroom: wallpapered wall with a window, wooden floor, bed, nightstand lamp,
+desk, beanbag, rug, plants and fairy lights (`components/Bedroom.tsx`).
+
 ## Run it
 
 ```bash
@@ -19,7 +22,8 @@ npm run build && npm start
 
 - `lib/me.ts`: name, role, city, bio, email, Instagram. All content is sample text.
 - `components/Panels.tsx`: skills, posters, gallery tiles, films, writing entries.
-- `lib/draw.ts`: the painted textures (ID card, folders, stickers).
+- `lib/draw.ts`: the painted textures (ID card, folders, stickers, wallpaper, floor, rug, posters).
+- `components/Bedroom.tsx`: room colours and furniture positions.
 
 ## Tune the camera move
 
