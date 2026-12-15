@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { RoundedBox } from "@react-three/drei";
-import { Box, Cyl } from "./Locker";
+import { Box, Cyl } from "./Wardrobe";
 import { canvasTex, paintPoster, paintQuilt, paintRug, paintSky, paintWallpaper, paintWood, tile } from "@/lib/draw";
 
 type V3 = [number, number, number];
 
 /*
- * A cutaway bedroom around the locker bank: back wall at z = -0.9 (the lockers stand against it),
+ * A cutaway bedroom around the wardrobe: back wall at z = -0.9 (the wardrobe stands against it),
  * open to the camera on the front and top. Floor, walls and furniture are all real geometry
  * that casts and receives shadows.
  */
@@ -225,7 +225,7 @@ export default function Bedroom() {
       <mesh position={[ROOM_X0 - 0.1, WALL_H / 2, 27]} receiveShadow><boxGeometry args={[0.2, WALL_H, 56]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
       <mesh position={[ROOM_X1 + 0.1, WALL_H / 2, 27]} receiveShadow><boxGeometry args={[0.2, WALL_H, 56]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
 
-      {/* rug in front of the lockers (the open door swings over it) */}
+      {/* rug in front of the wardrobe (the open door swings over it) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.0, 0.025, 5.6]} scale={[1, 0.74, 1]} receiveShadow>
         <circleGeometry args={[4.6, 64]} />
         <meshStandardMaterial map={rug} roughness={0.95} />

@@ -7,11 +7,11 @@ import { INTRO_SECONDS, type IntroState, type SectionKey } from "@/lib/types";
 
 /*
  * Camera move, matched to the reference video:
- *   1. The locker bank is tiny and far away, seen from HIGH ABOVE and from the left side.
- *   2. The camera swings round to face the lockers while descending (top-down -> eye level)
+ *   1. The wardrobe is tiny and far away, seen from HIGH ABOVE and from the left side.
+ *   2. The camera swings round to face the wardrobe while descending (top-down -> eye level)
  *      and dollying in, so the bank grows and squares up.
- *   3. About 40% of the way through, the second door swings open (see Locker.tsx).
- *   4. It settles on a tighter framing of the open locker. Nothing is skipped or cut.
+ *   3. About 40% of the way through, the second door swings open (see Wardrobe.tsx).
+ *   4. It settles on a framing of the open wardrobe. Nothing is skipped or cut.
  */
 
 const V = THREE.Vector3;

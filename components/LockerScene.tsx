@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Html, useCursor } from "@react-three/drei";
 import CameraRig from "./CameraRig";
-import Locker from "./Locker";
+import Wardrobe from "./Wardrobe";
 import Bedroom from "./Bedroom";
 import { SECTIONS, type IntroState, type SectionKey } from "@/lib/types";
 
@@ -12,7 +12,7 @@ const LABELS: Record<SectionKey, { at: [number, number, number]; text: string }>
   about: { at: [-0.4, 3.9, 0.9], text: "About" },
   skills: { at: [0.02, 2.6, 0.8], text: "Skills" },
   work: { at: [0, 1.32, 0.9], text: "Selected work" },
-  contact: { at: [0.55, 0.52, 0.9], text: "Contact" },
+  contact: { at: [0.55, 0.82, 0.9], text: "Contact" },
 };
 
 /** Canvas textures use the display fonts, so wait for them (bounded) before painting. */
@@ -45,7 +45,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
   const active = idle && focus === null;
 
   return (
-    <div id="scene" aria-label="3D open locker. Use the labels or the menu to open each section.">
+    <div id="scene" aria-label="3D open wardrobe. Use the labels or the menu to open each section.">
       <Canvas
         shadows
         flat
@@ -66,7 +66,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
           shadow-camera-far={60}
           shadow-bias={-0.0006}
         />
-        <pointLight position={[0, 3.2, 0.3]} intensity={4} distance={5} decay={1.4} color="#fff0dc" />
+        <pointLight position={[0, 3.2, 0.3]} intensity={1.6} distance={5.5} decay={1.4} color="#ffe6c2" />
 
         <CameraRig
           go={go && fontsReady}
@@ -77,7 +77,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
         {fontsReady && (
           <>
             <Bedroom />
-            <Locker intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
+            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (
               <Html key={k} position={LABELS[k].at} center zIndexRange={[10, 0]}>
@@ -96,7 +96,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone }: {
           </>
         )}
       </Canvas>
-      <div className="hint" style={{ opacity: active ? 0.55 : 0 }}>Tap an object in the locker</div>
+      <div className="hint" style={{ opacity: active ? 0.55 : 0 }}>Tap an object in the wardrobe</div>
     </div>
   );
 }

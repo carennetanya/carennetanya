@@ -63,57 +63,6 @@ export function dot(g: G, x: number, y: number, r: number, c: string) {
   g.fill();
 }
 
-/** Locker door / front: pale blue panel, vents, handle, then optional stickers. */
-export function lockerFace(g: G, w: number, h: number, stickers?: (g: G, w: number, h: number) => void) {
-  g.fillStyle = "#c8dcf1";
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = "#a5c1df";
-  g.lineWidth = 6;
-  rr(g, 22, 22, w - 44, h - 44, 10);
-  g.stroke();
-  g.fillStyle = "#8fb0d3";
-  for (let i = 0; i < 4; i++) {
-    rr(g, 110, 90 + i * 30, 220, 12, 6);
-    g.fill();
-  }
-  g.fillStyle = "#7e9fc6";
-  rr(g, w - 84, 520, 28, 120, 12);
-  g.fill();
-  stickers?.(g, w, h);
-}
-
-export const stickersA = (g: G) => {
-  polaroid(g, 150, 330, -0.1, "#f6c9d0");
-  dot(g, 90, 470, 22, "#ffd86b");
-  star(g, 320, 420, 34, "#c6f432");
-};
-export const stickersB = (g: G) => {
-  polaroid(g, 260, 760, 0.09, "#ffe3a8");
-  dot(g, 120, 700, 20, "#e8504a");
-};
-export const stickersC = (g: G) => {
-  polaroid(g, 140, 700, 0.07, "#cfe7f7");
-  dot(g, 300, 380, 18, "#27b5c9");
-  star(g, 120, 440, 26, "#ffd86b");
-};
-export const stickersDoor = (g: G) => {
-  polaroid(g, 130, 340, -0.08, "#f6c9d0");
-  polaroid(g, 300, 410, 0.1, "#cfe7f7");
-  polaroid(g, 150, 640, 0.05, "#e9dca8");
-  polaroid(g, 310, 760, -0.07, "#d8c6ea");
-  star(g, 120, 480, 36, "#c6f432");
-  star(g, 330, 590, 26, "#ffd86b");
-  dot(g, 230, 540, 22, "#e8504a");
-  dot(g, 90, 800, 18, "#1f3fe0");
-  dot(g, 230, 900, 26, "#27b5c9");
-  g.fillStyle = "#1f3fe0";
-  rr(g, 70, 880, 70, 70, 14);
-  g.fill();
-  g.fillStyle = "#f2c14e";
-  rr(g, 280, 920, 90, 50, 10);
-  g.fill();
-};
-
 export function paintIdCard(g: G, w: number, h: number) {
   g.fillStyle = "#fbfaf6";
   g.fillRect(0, 0, w, h);
@@ -288,4 +237,106 @@ export function paintSky(g: G, w: number, h: number) {
   const blob = (x: number, y: number, s: number) => { [[0, 0, 1], [0.9, 0.2, 0.8], [-0.9, 0.25, 0.75], [0.3, -0.3, 0.7]].forEach(([dx, dy, k]) => { g.beginPath(); g.arc(x + dx * s, y + dy * s, s * k * 0.6, 0, 7); g.fill(); }); };
   blob(w * 0.3, h * 0.35, w * 0.12);
   blob(w * 0.72, h * 0.6, w * 0.1);
+}
+
+/* ---------------- wardrobe textures ---------------- */
+export const WOOD = "#7a4a2b";
+export const WOOD_DARK = "#3b2416";
+export const WOOD_TRIM = "#63391f";
+export const OAK = "#c9a070";
+export const GOLD = "#d4a64a";
+
+function woodBase(g: G, w: number, h: number, seed: number) {
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, "#8a5632");
+  gr.addColorStop(1, "#6f4228");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+  const rnd = seeded(seed);
+  for (let i = 0; i < 150; i++) {
+    const x = rnd() * w;
+    g.strokeStyle = rnd() < 0.5 ? `rgba(40,22,10,${0.05 + rnd() * 0.08})` : `rgba(190,130,75,${0.05 + rnd() * 0.07})`;
+    g.lineWidth = 1 + rnd() * 2;
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.bezierCurveTo(x + (rnd() - 0.5) * 20, h * 0.3, x + (rnd() - 0.5) * 20, h * 0.7, x + (rnd() - 0.5) * 12, h);
+    g.stroke();
+  }
+}
+
+function raisedPanel(g: G, x: number, y: number, pw: number, ph: number) {
+  g.fillStyle = "rgba(25,12,5,.5)";
+  g.fillRect(x - 5, y - 5, pw + 10, ph + 10);
+  const gr = g.createLinearGradient(x, y, x + pw, y + ph);
+  gr.addColorStop(0, "#935d38");
+  gr.addColorStop(1, "#7a4a2b");
+  g.fillStyle = gr;
+  g.fillRect(x, y, pw, ph);
+  g.strokeStyle = "rgba(255,225,180,.35)";
+  g.lineWidth = 4;
+  g.beginPath(); g.moveTo(x, y + ph); g.lineTo(x, y); g.lineTo(x + pw, y); g.stroke();
+  g.strokeStyle = "rgba(25,12,5,.45)";
+  g.beginPath(); g.moveTo(x + pw, y); g.lineTo(x + pw, y + ph); g.lineTo(x, y + ph); g.stroke();
+  g.strokeStyle = GOLD;
+  g.lineWidth = 3;
+  g.globalAlpha = 0.85;
+  g.strokeRect(x + 20, y + 20, pw - 40, ph - 40);
+  g.globalAlpha = 1;
+}
+
+function plinth(g: G, w: number, h: number) {
+  const ph = h * 0.075;
+  g.fillStyle = "#4a2b18";
+  g.fillRect(0, h - ph, w, ph);
+  g.fillStyle = GOLD;
+  g.fillRect(0, h - ph, w, 4);
+  g.strokeStyle = "rgba(255,225,180,.25)";
+  g.lineWidth = 6;
+  g.strokeRect(3, 3, w - 6, h - ph - 6);
+  return ph;
+}
+
+function knob(g: G, cx: number, cy: number) {
+  g.fillStyle = "rgba(20,10,4,.4)";
+  g.beginPath(); g.ellipse(cx + 4, cy + 6, 26, 30, 0, 0, 7); g.fill();
+  const gr = g.createRadialGradient(cx - 8, cy - 10, 2, cx, cy, 28);
+  gr.addColorStop(0, "#fff0b8");
+  gr.addColorStop(0.5, GOLD);
+  gr.addColorStop(1, "#8f6a1f");
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(cx, cy, 24, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.7)";
+  g.beginPath(); g.arc(cx - 8, cy - 9, 6, 0, 7); g.fill();
+}
+
+/** A tall walnut door: two raised panels with gold inlay, a brass knob, and a plinth band at the foot. */
+export function paintWardrobeDoor(g: G, w: number, h: number, knobSide: "left" | "right") {
+  woodBase(g, w, h, 5);
+  const ph = plinth(g, w, h);
+  const split = h * 0.6;
+  raisedPanel(g, 64, 64, w - 128, split - 64 - 24);
+  raisedPanel(g, 64, split + 24, w - 128, h - ph - split - 24 - 64);
+  knob(g, knobSide === "right" ? w - 46 : 46, h * 0.5);
+}
+
+/** Inner face of the opening door: walnut frame around an arched, gold-framed mirror. */
+export function paintWardrobeMirror(g: G, w: number, h: number) {
+  woodBase(g, w, h, 9);
+  const ph = plinth(g, w, h);
+  const x0 = 62, x1 = w - 62, yb = h - ph - 62, ya = 70, r = (x1 - x0) / 2;
+  g.fillStyle = "rgba(25,12,5,.5)";
+  g.beginPath(); g.moveTo(x0 - 8, yb + 8); g.lineTo(x0 - 8, ya + r); g.arc(w / 2, ya + r, r + 8, Math.PI, 0); g.lineTo(x1 + 8, yb + 8); g.closePath(); g.fill();
+  const path = () => { g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0, ya + r); g.arc(w / 2, ya + r, r, Math.PI, 0); g.lineTo(x1, yb); g.closePath(); };
+  const gr = g.createLinearGradient(x0, ya, x1, yb);
+  gr.addColorStop(0, "#eef4f7");
+  gr.addColorStop(0.5, "#c3d2db");
+  gr.addColorStop(1, "#a9bbc7");
+  path(); g.fillStyle = gr; g.fill();
+  g.save(); path(); g.clip();
+  g.fillStyle = "rgba(255,255,255,.55)";
+  g.beginPath(); g.moveTo(x0 + 40, yb); g.lineTo(x0 + 120, yb); g.lineTo(x0 + 260, ya); g.lineTo(x0 + 180, ya); g.closePath(); g.fill();
+  g.fillStyle = "rgba(255,255,255,.3)";
+  g.beginPath(); g.moveTo(x0 + 150, yb); g.lineTo(x0 + 190, yb); g.lineTo(x0 + 310, ya); g.lineTo(x0 + 270, ya); g.closePath(); g.fill();
+  g.restore();
+  path(); g.strokeStyle = GOLD; g.lineWidth = 9; g.stroke();
 }

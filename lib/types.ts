@@ -1,7 +1,7 @@
 export type SectionKey = "about" | "skills" | "work" | "contact";
 export const SECTIONS: SectionKey[] = ["about", "skills", "work", "contact"];
 
-/** Shared between the camera rig and the locker so the door opens in time with the move. */
+/** Shared between the camera rig and the wardrobe so the door opens in time with the move. */
 export type IntroState = { start: number };
 
 /** Seconds the opening camera move takes. */
