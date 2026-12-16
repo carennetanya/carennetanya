@@ -26,32 +26,67 @@ function usePanel(active: boolean) {
 }
 
 /* ---------------- About ---------------- */
+function Stars() {
+  const pts: [number, number, number][] = [[4, 8, 5], [92, 6, 6], [47, 3, 3.5], [96, 52, 4.5], [3, 62, 4], [60, 88, 4], [35, 92, 3]];
+  return <>{pts.map(([x, y, z], i) => <i key={i} className="star" style={{ left: x + "%", top: y + "%", fontSize: z + "cqw" }}>✦</i>)}</>;
+}
+
 function About({ active }: { active: boolean }) {
   const p = usePanel(active);
+  const [back, setBack] = useState(false);
+  useEffect(() => { if (!active) setBack(false); }, [active]);
+  const flip = () => setBack((v) => !v);
   return (
     <section ref={p.ref} className={p.className} id="p-about" aria-label="About">
-      <div className="wrap"><div>
-        <div className="lan"><div className="strap" /><div className="clip" /></div>
-        <div className="id">
-          <div className="id-top">
-            <div className="avatar" aria-hidden="true">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ME.photo} alt="" />
+      <div className="wrap"><div className="idstage">
+        <button className={"idflip" + (back ? " back" : "")} onClick={flip} aria-label={back ? "Flip the card to the front" : "Flip the card to the back"}>
+          <div className="idin">
+            {/* ---------- front ---------- */}
+            <div className="side front">
+              <Stars />
+              <div className="wm" aria-hidden="true">CAREN</div>
+              <div className="photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={ME.photo} alt="" />
+              </div>
+              <div className="tagpx">build + code</div>
+              <div className="head">
+                <b>STUDENT ID</b><i>PASS</i>
+                <span>think<br />build<br />create.</span>
+                <em>#NCH26</em>
+              </div>
+              <svg className="stamp" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#3c4ea8" strokeWidth="3" />
+                <circle cx="50" cy="50" r="32" fill="none" stroke="#3c4ea8" strokeWidth="1.5" />
+                <defs><path id="stc" d="M50 50 m-39 0 a39 39 0 1 1 78 0 a39 39 0 1 1 -78 0" /></defs>
+                <text fontSize="10.5" fontWeight="700" fill="#3c4ea8" letterSpacing="1.4"><textPath href="#stc">MADE IN SURABAYA · APPROVED ·</textPath></text>
+                <text x="50" y="56" textAnchor="middle" fontSize="18" fontWeight="700" fill="#3c4ea8">✓</text>
+              </svg>
+              <div className="col">
+              <div className="grid">
+                <div className="c c1"><small>name</small><b>{ME.name}</b></div>
+                <div className="c c2"><small>university &amp; year</small><b>{ME.role} · Widya Mandala Surabaya Catholic University (UKWMS)</b></div>
+                <div className="c c3"><small>based in</small><b>{ME.city}</b></div>
+                <div className="c c4"><small>focus</small><b>{ME.focus}</b></div>
+              </div>
+              <div className="mail">{ME.email}</div>
+              </div>
+              <div className="bars2" aria-hidden="true" />
             </div>
-            <div>
-              <div className="eyebrow">Basic information</div>
-              <h2>{ME.name}</h2>
+            {/* ---------- back ---------- */}
+            <div className="side backs">
+              <Stars />
+              <div className="wm" aria-hidden="true">CAREN</div>
+              <div className="bk">
+                <small>(a little about me)</small>
+                <h3>Hi, I&rsquo;m Caren!</h3>
+                <p>{ME.bio.replace(/^Hi, I'm Caren! ?/, "")}</p>
+                <div className="chips"><span>software</span><span>web</span><span>hardware / IoT</span><span>machine learning</span></div>
+              </div>
             </div>
           </div>
-          <dl className="fields">
-            <div><dt>Role</dt><dd>{ME.role}</dd></div>
-            <div><dt>Based in</dt><dd>{ME.city}</dd></div>
-            <div><dt>Focus</dt><dd>{ME.focus}</dd></div>
-            <div><dt>Status</dt><dd>{ME.status}</dd></div>
-          </dl>
-          <p>{ME.bio}</p>
-          <div className="bars" aria-hidden="true" />
-        </div>
+        </button>
+        <div className="fliphint">Tap the card to flip it</div>
       </div></div>
     </section>
   );

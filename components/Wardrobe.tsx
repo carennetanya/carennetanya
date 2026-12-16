@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { ME } from "@/lib/me";
 import {
-  canvasTex, paintCloth, paintEnvelope, paintIdCard, paintKnit, paintTag, paintWeave, paintWardrobeDoor, paintWardrobeMirror,
+  canvasTex, paintCloth, paintEnvelope, paintIdBack, paintIdCard, paintKnit, paintTag, paintWeave, paintWardrobeDoor, paintWardrobeMirror,
   GOLD, OAK, WOOD, WOOD_DARK, WOOD_TRIM,
 } from "@/lib/draw";
 import { DOOR_DELAY, DOOR_DURATION, type IntroState, type SectionKey } from "@/lib/types";
@@ -128,37 +128,44 @@ const Soft = ({ s, p, r = 0, rad = 0.05, m }: { s: V3; p: V3; r?: number; rad?: 
   <RoundedBox args={s} radius={rad} smoothness={3} position={p} rotation={[0, r, 0]} castShadow receiveShadow material={m} />
 );
 
-/* ---- About: the student ID card, stuck to the top of the mirror on the open door ---- */
+/* ---- About: the two-sided student pass, clipped to the top of the mirror ---- */
 function About3D() {
   const sway = useRef<THREE.Group>(null);
-  const tex = useMemo(() => {
-    const cv = document.createElement("canvas");
-    cv.width = 496; cv.height = 656;
-    paintIdCard(cv.getContext("2d")!, 496, 656, null);
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
+  const [front, back] = useMemo(() => {
+    const mk = (fn: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+      const cv = document.createElement("canvas");
+      cv.width = 768; cv.height = 474;
+      fn(cv.getContext("2d")!, 768, 474);
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      return t;
+    };
+    return [mk(paintIdCard), mk(paintIdBack)];
   }, []);
-  // paint it again once the photo has loaded
+  // paint the front again once the photo has loaded
   useEffect(() => {
     const img = new Image();
     img.onload = () => {
-      const cv = tex.image as HTMLCanvasElement;
+      const cv = front.image as HTMLCanvasElement;
       paintIdCard(cv.getContext("2d")!, cv.width, cv.height, img);
-      tex.needsUpdate = true;
+      front.needsUpdate = true;
     };
     img.src = ME.photo;
-  }, [tex]);
-  const mats = useMemo(() => faceMats(tex, "#fbfaf6", 4, 0.5), [tex]);
-  useFrame(({ clock }) => { if (sway.current) sway.current.rotation.z = Math.sin(clock.elapsedTime / 1.1) * 0.015; });
+  }, [front]);
+  const mats = useMemo(() => {
+    const side = new THREE.MeshStandardMaterial({ color: "#ee3b80", roughness: 0.6 });
+    return [side, side, side, side,
+      new THREE.MeshStandardMaterial({ map: front, roughness: 0.45 }),
+      new THREE.MeshStandardMaterial({ map: back, roughness: 0.45 })];
+  }, [front, back]);
+  useFrame(({ clock }) => { if (sway.current) sway.current.rotation.z = Math.sin(clock.elapsedTime / 1.1) * 0.012; });
   return (
     <group ref={sway}>
-      <Box s={[0.8, 1.05, 0.02]} p={[0, -0.52, 0]} m={mats} />
-      <Box s={[0.26, 0.1, 0.05]} p={[0, 0.0, 0]} c={GOLD} ro={0.25} />
-      <Box s={[0.2, 0.06, 0.03]} p={[0, -0.07, 0.012]} c="#b98a2e" ro={0.3} />
-      <Box s={[0.2, 0.07, 0.024]} p={[-0.34, -0.03, 0.002]} r={[0, 0, 0.5]} c="#f6c9d0" ro={0.8} />
-      <Box s={[0.2, 0.07, 0.024]} p={[0.34, -0.03, 0.002]} r={[0, 0, -0.5]} c="#f6c9d0" ro={0.8} />
+      <Box s={[1.0, 0.617, 0.02]} p={[0, -0.31, 0]} m={mats} />
+      <Box s={[0.22, 0.09, 0.05]} p={[0, 0.0, 0]} c={GOLD} ro={0.25} />
+      <Box s={[0.16, 0.05, 0.03]} p={[0, -0.06, 0.012]} c="#b98a2e" ro={0.3} />
+      <Box s={[0.14, 0.05, 0.022]} p={[-0.3, -0.03, 0.002]} r={[0, 0, 0.5]} c="#cfe83a" ro={0.8} />
+      <Box s={[0.14, 0.05, 0.022]} p={[0.3, -0.03, 0.002]} r={[0, 0, -0.5]} c="#cfe83a" ro={0.8} />
     </group>
   );
 }
@@ -408,7 +415,7 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, lids 
 
       {/* the door that opens; the student ID card is stuck to the top of its mirror */}
       <Door intro={intro}>
-        <Item k="about" pos={[-W / 2, 4.74, -0.02]} rot={[0, Math.PI, 0]} {...shared}><About3D /></Item>
+        <Item k="about" pos={[-W / 2, 4.6, -0.02]} rot={[0, Math.PI, 0]} {...shared}><About3D /></Item>
       </Door>
 
       {/* frieze, crown molding, cap and end stiles */}

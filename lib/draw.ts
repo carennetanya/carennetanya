@@ -63,50 +63,115 @@ export function dot(g: G, x: number, y: number, r: number, c: string) {
   g.fill();
 }
 
-export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement | null) {
-  g.fillStyle = "#fbfaf6";
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = "#14182b";
-  g.lineWidth = 8;
-  rr(g, 8, 8, w - 16, h - 16, 26);
-  g.stroke();
-  g.fillStyle = "#14182b";
-  rr(g, w / 2 - 40, 26, 80, 14, 7);
-  g.fill();
-  // the photo, cropped to fill the frame
-  g.fillStyle = "#e7f3f6";
-  g.fillRect(40, 70, 170, 200);
-  if (photo && photo.width) {
-    const fw = 170, fh = 200, k = Math.max(fw / photo.width, fh / photo.height);
-    const sw = fw / k, sh = fh / k, sx = (photo.width - sw) / 2, sy = (photo.height - sh) * 0.3;
-    g.save(); g.beginPath(); g.rect(40, 70, fw, fh); g.clip();
-    g.drawImage(photo, sx, sy, sw, sh, 40, 70, fw, fh);
-    g.restore();
+function passBase(g: G, w: number, h: number) {
+  const gr = g.createLinearGradient(0, 0, w, h);
+  gr.addColorStop(0, "#fff7c6"); gr.addColorStop(0.48, "#ffeacf"); gr.addColorStop(1, "#ffd1e2");
+  g.fillStyle = "#ee3b80"; rr(g, 0, 0, w, h, 26); g.fill();
+  g.fillStyle = gr; rr(g, 8, 8, w - 16, h - 16, 20); g.fill();
+  g.save(); rr(g, 8, 8, w - 16, h - 16, 20); g.clip();
+  g.font = "italic 190px 'Rozha One',Georgia,serif"; g.fillStyle = "rgba(255,111,166,.2)"; g.textAlign = "left";
+  g.fillText("CAREN", -10, h + 20);
+  g.restore();
+  g.strokeStyle = "rgba(238,59,128,.55)"; g.lineWidth = 2; g.setLineDash([9, 7]);
+  rr(g, 18, 18, w - 36, h - 36, 14); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#cfe83a"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const [x, y, z] of [[0.04, 0.08, 30], [0.93, 0.07, 34], [0.47, 0.04, 20], [0.96, 0.55, 26], [0.04, 0.68, 24], [0.62, 0.9, 22]] as number[][]) {
+    g.font = `${z}px sans-serif`; g.fillText("✦", x * w, y * h);
   }
-  g.strokeStyle = "#14182b"; g.lineWidth = 4;
-  g.strokeRect(40, 70, 170, 200);
-  g.fillStyle = "#14182b";
-  g.textAlign = "left";
-  g.font = "700 17px 'Space Mono',monospace";
-  g.fillText("BASIC", 236, 90);
-  g.fillText("INFORMATION", 236, 112);
-  g.font = "40px 'Rozha One',Georgia,serif";
-  g.fillText("NETANYA", 236, 160);
-  g.fillText("CAREN", 236, 204);
-  g.fillText("HILARY", 236, 248);
-  const rows: [string, string][] = [
-    ["ROLE", "3rd-Year Informatics Student"],
-    ["BASED IN", "Surabaya, Indonesia"],
-    ["FOCUS", "Software, Web & Hardware Dev"],
-    ["STATUS", "UKWMS, Junior / Year 3"],
-  ];
-  rows.forEach(([k, v], i) => {
-    const y = 322 + i * 52;
-    g.fillStyle = "#8b93a7"; g.font = "700 12px 'Space Mono',monospace"; g.fillText(k, 40, y);
-    g.fillStyle = "#14182b"; g.font = "700 17px 'Space Mono',monospace"; g.fillText(v, 40, y + 22);
-  });
-  g.fillStyle = "#14182b";
-  for (let x = 40; x < 456; x += 9) g.fillRect(x, 560, 2 + (x % 3) * 2, 56);
+  g.textBaseline = "alphabetic";
+}
+
+/** Front of the Y2K studio-style student pass (landscape). */
+export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement | null) {
+  const u = w / 100;
+  passBase(g, w, h);
+  // photo
+  g.save(); g.translate(4.5 * u + 12 * u, 4.5 * u + 15 * u); g.rotate(-0.035);
+  g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.25)"; g.shadowBlur = 10;
+  g.fillRect(-12 * u, -15 * u, 24 * u, 30 * u); g.shadowBlur = 0;
+  g.fillStyle = "#e7f3f6"; g.fillRect(-11.1 * u, -14.1 * u, 22.2 * u, 28.2 * u);
+  if (photo && photo.width) {
+    const fw = 22.2 * u, fh = 28.2 * u, k = Math.max(fw / photo.width, fh / photo.height);
+    const sw = fw / k, sh = fh / k;
+    g.beginPath(); g.rect(-11.1 * u, -14.1 * u, fw, fh); g.clip();
+    g.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) * 0.25, sw, sh, -11.1 * u, -14.1 * u, fw, fh);
+  }
+  g.restore();
+  // tag
+  g.save(); g.translate(3.5 * u, 33 * u); g.rotate(-0.05);
+  g.fillStyle = "#16111a"; g.fillRect(0.5 * u, 0.5 * u, 20 * u, 4.8 * u);
+  g.fillStyle = "#ff6a2b"; g.fillRect(0, 0, 20 * u, 4.8 * u);
+  g.fillStyle = "#16111a"; g.textAlign = "left"; g.font = `${3.1 * u}px 'Rozha One',Georgia,serif`;
+  g.fillText("CODE + CIRCUITS", 1.4 * u, 3.5 * u);
+  g.restore();
+  // title
+  g.fillStyle = "#16111a"; g.textAlign = "left";
+  g.font = `${10.4 * u}px Anton,Impact,sans-serif`; g.fillText("STUDENT ID", 33 * u, 14 * u);
+  g.font = `italic ${7 * u}px 'Rozha One',Georgia,serif`; g.fillText("PASS", 33 * u + 41 * u, 14 * u);
+  g.fillStyle = "#f0397f"; g.textAlign = "right"; g.font = `700 ${3.4 * u}px 'Space Mono',monospace`;
+  g.fillText("#UKWMS", 96 * u, 8 * u);
+  // stamp
+  g.save(); g.translate(86 * u, 33 * u); g.rotate(0.24); g.globalAlpha = 0.85;
+  g.strokeStyle = "#3c4ea8"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 7.3 * u, 0, 7); g.stroke();
+  g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 5 * u, 0, 7); g.stroke();
+  g.fillStyle = "#3c4ea8"; g.textAlign = "center"; g.font = `700 ${1.6 * u}px 'Space Mono',monospace`;
+  const t = "MADE IN SURABAYA · APPROVED ·";
+  for (let i = 0; i < t.length; i++) { g.save(); g.rotate((i / t.length) * Math.PI * 2 - Math.PI / 2); g.fillText(t[i], 0, -6.2 * u); g.restore(); }
+  g.font = `700 ${4 * u}px sans-serif`; g.fillText("✓", 0, 1.4 * u);
+  g.restore();
+  // info grid
+  const gx = 33 * u, gy = 25 * u, gw = 62.5 * u;
+  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(gx, gy, gw, 26 * u);
+  g.strokeStyle = "#16111a"; g.lineWidth = 0.35 * u;
+  g.strokeRect(gx, gy, gw, 24.2 * u);
+  const cell = (label: string, text: string, x: number, y: number, mw: number, fs = 3) => {
+    g.textAlign = "left"; g.fillStyle = "#8a5a6c"; g.font = `${1.7 * u}px 'Space Mono',monospace`; g.fillText(label, x + 1.2 * u, y + 2.2 * u);
+    g.fillStyle = "#16111a"; g.font = `${fs * u}px Anton,Impact,sans-serif`;
+    const words = text.toUpperCase().split(" "); let ln = "", yy = y + 5.4 * u, n = 0;
+    for (const wd of words) {
+      const tr = ln ? ln + " " + wd : wd;
+      if (g.measureText(tr).width > mw - 2.4 * u && ln) { g.fillText(ln, x + 1.2 * u, yy); yy += 3.3 * u; ln = wd; n++; } else ln = tr;
+    }
+    g.fillText(ln, x + 1.2 * u, yy);
+  };
+  cell("name", "Netanya Caren Hilary", gx, gy, gw);
+  g.beginPath(); g.moveTo(gx, gy + 6 * u); g.lineTo(gx + gw, gy + 6 * u); g.stroke();
+  cell("university & year", "3rd-Year Informatics Student · Widya Mandala Surabaya Catholic University (UKWMS)", gx, gy + 6 * u, gw);
+  g.beginPath(); g.moveTo(gx, gy + 14 * u); g.lineTo(gx + gw, gy + 14 * u); g.moveTo(gx + gw / 2, gy + 14 * u); g.lineTo(gx + gw / 2, gy + 24.2 * u); g.stroke();
+  cell("based in", "Surabaya, Indonesia", gx, gy + 14 * u, gw / 2, 2.5);
+  cell("focus", "Software & Web Development, Hardware / IoT", gx + gw / 2, gy + 14 * u, gw / 2, 2.5);
+  // email
+  g.fillStyle = "#e0306f"; g.textAlign = "left"; g.font = `700 ${2.9 * u}px 'Space Mono',monospace`;
+  g.fillText("netanya.caren@gmail.com", 33 * u, 56 * u);
+  // barcode
+  g.fillStyle = "#16111a";
+  for (let x = 0, i = 0; x < 24 * u; i++) { const bw = [0.5, 1, 0.4, 0.8][i % 4] * u; g.fillRect(4.5 * u + x, 46.5 * u, bw, 9 * u); x += bw + [0.5, 0.9, 0.3][i % 3] * u; }
+}
+
+/** Back of the pass: the short bio. */
+export function paintIdBack(g: G, w: number, h: number) {
+  const u = w / 100;
+  passBase(g, w, h);
+  g.textAlign = "center";
+  g.fillStyle = "#e0306f"; g.font = `700 ${2.4 * u}px 'Space Mono',monospace`;
+  g.fillText("(a little about me)", w / 2, 11 * u);
+  g.fillStyle = "#16111a"; g.font = `${9 * u}px Anton,Impact,sans-serif`;
+  g.fillText("HI, I'M CAREN!", w / 2, 22 * u);
+  g.font = `500 ${3.1 * u}px 'DM Sans',system-ui,sans-serif`;
+  const bio = "A 3rd-year Informatics undergraduate at Widya Mandala Surabaya Catholic University (UKWMS) with 2.5 years of hands-on experience in software and web development. Currently exploring hardware development & Machine Learning";
+  let ln = "", y = 31 * u;
+  for (const wd of bio.split(" ")) {
+    const tr = ln ? ln + " " + wd : wd;
+    if (g.measureText(tr).width > 64 * u && ln) { g.fillText(ln, w / 2, y); y += 4.6 * u; ln = wd; } else ln = tr;
+  }
+  g.fillText(ln, w / 2, y);
+  g.font = `700 ${2 * u}px 'Space Mono',monospace`;
+  let x = 20 * u;
+  for (const c of ["software", "web", "hardware / IoT", "machine learning"]) {
+    const cw = g.measureText(c).width + 3.2 * u;
+    g.strokeStyle = "#e0306f"; g.lineWidth = 0.3 * u; rr(g, x, 53 * u, cw, 4 * u, 2 * u); g.stroke();
+    g.fillStyle = "#e0306f"; g.fillText(c, x + cw / 2, 55.8 * u); x += cw + 1.2 * u;
+  }
 }
 
 export function paintSkillsCard(g: G, w: number, h: number) {
