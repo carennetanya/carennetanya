@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Modes from "./Modes";
+import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
 import { SECTIONS, daylightAt, type SectionKey } from "@/lib/types";
 
@@ -24,13 +25,14 @@ export default function Portfolio() {
   // Real time mode: sky and room follow the visitor's clock. Off = always night.
   const [realTime, setRealTime] = useState(false);
   const [xmas, setXmas] = useState(false);
+  const [who, setWho] = useState<ClockWho>("you");
   const [hour, setHour] = useState(22);
   useEffect(() => {
-    const tick = () => { const d = new Date(); setHour(d.getHours() + d.getMinutes() / 60); };
+    const tick = () => { const c = clockIn(zoneOf(who)); setHour(c.h + c.m / 60); };
     tick();
     const id = window.setInterval(tick, 30000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [who]);
   const sun = realTime ? daylightAt(hour) : 0;
 
   const open = useCallback((k: SectionKey, push = true) => {
@@ -94,7 +96,7 @@ export default function Portfolio() {
 
       <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} onPhase={onPhase} sun={sun} xmas={xmas} />
 
-      <Modes show={go} realTime={realTime} setRealTime={setRealTime} xmas={xmas} setXmas={setXmas} sun={sun} />
+      <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} xmas={xmas} setXmas={setXmas} sun={sun} />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
       <Panels shown={shown} sub={sub} setSub={setSub} />

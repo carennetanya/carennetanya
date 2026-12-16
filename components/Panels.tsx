@@ -69,8 +69,8 @@ function About({ active }: { active: boolean }) {
                 <div className="c c3"><small>based in</small><b>{ME.city}</b></div>
                 <div className="c c4"><small>focus</small><b>{ME.focus}</b></div>
               </div>
-              <div className="mail">{ME.email}</div>
               </div>
+              <div className="mail">{ME.email}</div>
               <div className="bars2" aria-hidden="true" />
             </div>
             {/* ---------- back ---------- */}

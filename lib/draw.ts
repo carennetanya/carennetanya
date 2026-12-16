@@ -102,14 +102,14 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   g.fillStyle = "#16111a"; g.fillRect(0.5 * u, 0.5 * u, 20 * u, 4.8 * u);
   g.fillStyle = "#ff6a2b"; g.fillRect(0, 0, 20 * u, 4.8 * u);
   g.fillStyle = "#16111a"; g.textAlign = "left"; g.font = `${3.1 * u}px 'Rozha One',Georgia,serif`;
-  g.fillText("CODE + CIRCUITS", 1.4 * u, 3.5 * u);
+  g.fillText("BUILD + CODE", 1.4 * u, 3.5 * u);
   g.restore();
   // title
   g.fillStyle = "#16111a"; g.textAlign = "left";
   g.font = `${10.4 * u}px Anton,Impact,sans-serif`; g.fillText("STUDENT ID", 33 * u, 14 * u);
   g.font = `italic ${7 * u}px 'Rozha One',Georgia,serif`; g.fillText("PASS", 33 * u + 41 * u, 14 * u);
   g.fillStyle = "#f0397f"; g.textAlign = "right"; g.font = `700 ${3.4 * u}px 'Space Mono',monospace`;
-  g.fillText("#UKWMS", 96 * u, 8 * u);
+  g.fillText("#NCH26", 96 * u, 8 * u);
   // stamp
   g.save(); g.translate(86 * u, 33 * u); g.rotate(0.24); g.globalAlpha = 0.85;
   g.strokeStyle = "#3c4ea8"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 7.3 * u, 0, 7); g.stroke();
@@ -141,7 +141,7 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   cell("based in", "Surabaya, Indonesia", gx, gy + 14 * u, gw / 2, 2.5);
   cell("focus", "Software & Web Development, Hardware / IoT", gx + gw / 2, gy + 14 * u, gw / 2, 2.5);
   // email
-  g.fillStyle = "#e0306f"; g.textAlign = "left"; g.font = `700 ${2.9 * u}px 'Space Mono',monospace`;
+  g.fillStyle = "#e0306f"; g.textAlign = "left"; g.font = `700 ${2.1 * u}px 'Space Mono',monospace`;
   g.fillText("netanya.caren@gmail.com", 33 * u, 56 * u);
   // barcode
   g.fillStyle = "#16111a";

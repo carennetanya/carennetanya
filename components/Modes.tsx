@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { clockIn, zoneOf, type Clock, type ClockWho } from "@/lib/clock";
 
 /** The Christmas Song, Shawn Mendes & Camila Cabello (official ShawnMendesVEVO upload). */
 export const SONG_ID = "aBTH6D0UL-Q";
@@ -54,8 +55,8 @@ function Snow({ on }: { on: boolean }) {
 }
 
 /** A working clock: the hands show the real local time and the second hand sweeps while the mode is on. */
-function ClockIcon({ now, on }: { now: Date; on: boolean }) {
-  const sec = now.getSeconds(), min = now.getMinutes() + sec / 60, hr = (now.getHours() % 12) + min / 60;
+function ClockIcon({ now, on }: { now: Clock; on: boolean }) {
+  const sec = now.s, min = now.m + sec / 60, hr = (now.h % 12) + min / 60;
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
       <circle cx="12" cy="12" r="9.6" />
@@ -82,21 +83,21 @@ function TreeIcon({ on }: { on: boolean }) {
   );
 }
 
-export default function Modes({ show, realTime, setRealTime, xmas, setXmas, sun }: {
-  show: boolean; realTime: boolean; setRealTime: (v: boolean) => void;
+export default function Modes({ show, realTime, setRealTime, who, setWho, xmas, setXmas, sun }: {
+  show: boolean; realTime: boolean; setRealTime: (v: boolean) => void; who: ClockWho; setWho: (w: ClockWho) => void;
   xmas: boolean; setXmas: (v: boolean) => void; sun: number;
 }) {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState<Clock | null>(null);
   const [paused, setPaused] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => setNow(clockIn(zoneOf(realTime ? who : "you")));
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, []);
-  const clock = now ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : "";
+  }, [realTime, who]);
+  const clock = now?.label ?? "";
 
   const send = (func: string) =>
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
@@ -107,11 +108,20 @@ export default function Modes({ show, realTime, setRealTime, xmas, setXmas, sun 
   return (
     <>
       <div className={"modes" + (show ? "" : " hide")}>
-        <button className={"mode" + (realTime ? " on" : "")} aria-pressed={realTime}
-          aria-label="Real time mode" title={`Real time${clock ? ` · ${clock}` : ""}${realTime ? ` · ${phase}` : ""} - match the sky and lights to your local time`}
-          onClick={() => setRealTime(!realTime)}>
-          <ClockIcon now={now ?? new Date(0)} on={realTime} />
-        </button>
+        <div className={"mode clock" + (realTime ? " on" : "")} role="group" aria-label="Real time mode">
+          <button className="ck" aria-pressed={realTime}
+            title={realTime ? `Real time on${who === "caren" ? " · Caren's time in Surabaya" : " · your local time"}${clock ? ` · ${clock}` : ""} (${phase}). Tap to turn off` : `Real time · your local time is ${clock}. Tap to match the sky and lights to it`}
+            onClick={() => setRealTime(!realTime)}>
+            <ClockIcon now={now ?? { h: 0, m: 0, s: 0, label: "" }} on={realTime} />
+            <span className="tm">{clock || "--:--"}</span>
+          </button>
+          {realTime && (
+            <span className="who" role="radiogroup" aria-label="Whose time">
+              <button role="radio" aria-checked={who === "you"} className={who === "you" ? "sel" : ""} onClick={() => setWho("you")} title="Your own local time">You</button>
+              <button role="radio" aria-checked={who === "caren"} className={who === "caren" ? "sel" : ""} onClick={() => setWho("caren")} title="Caren's time in Surabaya, Indonesia">Caren</button>
+            </span>
+          )}
+        </div>
         {/* the click that turns this on is also what lets the browser start the music */}
         <button className={"mode xmas" + (xmas ? " on" : "")} aria-pressed={xmas}
           aria-label="Christmas mode" title="Christmas mode - decorations, snow and The Christmas Song"
