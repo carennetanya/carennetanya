@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RoundedBox } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { Box, Cyl } from "./Wardrobe";
+import type { EnvRef } from "@/lib/types";
 import { canvasTex, paintPoster, paintQuilt, paintRug, paintSky, paintWallpaper, paintWood, tile } from "@/lib/draw";
 
 type V3 = [number, number, number];
@@ -37,7 +39,7 @@ function Sphere({ r, p, c, ro = 0.8, sc = [1, 1, 1] }: { r: number; p: V3; c: st
   );
 }
 
-function FairyLights() {
+function FairyLights({ env }: { env: EnvRef }) {
   const { curve, bulbs } = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     const bulbs: V3[] = [];
@@ -51,16 +53,26 @@ function FairyLights() {
     }
     return { curve: new THREE.CatmullRomCurve3(pts), bulbs };
   }, []);
+  // two shared materials, dimmed together by the lighting state
+  const mats = useMemo(() => ({
+    wire: new THREE.MeshBasicMaterial({ color: "#000000" }),
+    warm: new THREE.MeshBasicMaterial({ color: "#000000" }),
+    peach: new THREE.MeshBasicMaterial({ color: "#000000" }),
+  }), []);
+  useFrame(() => {
+    const k = env.current.bulbs;
+    mats.wire.color.set("#5a4f66").multiplyScalar(Math.max(k, env.current.day));
+    mats.warm.color.set("#fff0b8").multiplyScalar(k);
+    mats.peach.color.set("#ffd2a1").multiplyScalar(k);
+  });
   return (
     <group>
-      <mesh>
+      <mesh material={mats.wire}>
         <tubeGeometry args={[curve, 400, 0.012, 5, false]} />
-        <meshBasicMaterial color="#5a4f66" />
       </mesh>
       {bulbs.map((b, i) => (
-        <mesh key={i} position={b}>
+        <mesh key={i} position={b} material={i % 4 === 0 ? mats.peach : mats.warm}>
           <sphereGeometry args={[0.075, 10, 8]} />
-          <meshBasicMaterial color={i % 4 === 0 ? "#ffd2a1" : "#fff0b8"} />
         </mesh>
       ))}
     </group>
@@ -105,7 +117,14 @@ function Bed() {
   );
 }
 
-function Nightstand() {
+function Nightstand({ env }: { env: EnvRef }) {
+  const shade = useRef<THREE.MeshStandardMaterial>(null);
+  const light = useRef<THREE.PointLight>(null);
+  useFrame(() => {
+    const k = env.current.lamps;
+    if (shade.current) shade.current.emissiveIntensity = 0.9 * k;
+    if (light.current) light.current.intensity = 2.6 * k;
+  });
   return (
     <group position={[-4.75, 0, -0.35]}>
       <Box s={[1.15, 1.5, 1.0]} p={[0, 0.75, 0]} c="#ebd5b8" ro={0.6} />
@@ -118,9 +137,9 @@ function Nightstand() {
       <Cyl r={0.035} h={0.55} p={[0, 1.85, 0.05]} c="#f2c14e" />
       <mesh position={[0, 2.35, 0.05]}>
         <cylinderGeometry args={[0.24, 0.4, 0.5, 24, 1, true]} />
-        <meshStandardMaterial color="#ffe7bd" emissive="#ffd08a" emissiveIntensity={0.9} side={THREE.DoubleSide} />
+        <meshStandardMaterial ref={shade} color="#ffe7bd" emissive="#ffd08a" emissiveIntensity={0} side={THREE.DoubleSide} />
       </mesh>
-      <pointLight position={[0, 2.3, 0.2]} intensity={2.6} distance={7} decay={1.6} color="#ffd9a0" />
+      <pointLight ref={light} position={[0, 2.3, 0.2]} intensity={0} distance={7} decay={1.6} color="#ffd9a0" />
       {/* alarm clock + book */}
       <Box s={[0.4, 0.26, 0.18]} p={[0.35, 1.66, 0.2]} c="#e8504a" />
       <Box s={[0.5, 0.1, 0.36]} p={[-0.3, 1.59, 0.25]} c="#27b5c9" />
@@ -128,8 +147,15 @@ function Nightstand() {
   );
 }
 
-function Desk() {
+function Desk({ env }: { env: EnvRef }) {
   const x = 9.6;
+  const screen = useRef<THREE.MeshBasicMaterial>(null);
+  const cone = useRef<THREE.MeshStandardMaterial>(null);
+  useFrame(() => {
+    const k = env.current.lamps;
+    if (screen.current) screen.current.color.set("#bfe9f5").multiplyScalar(k);
+    if (cone.current) cone.current.emissiveIntensity = 0.25 * k;
+  });
   return (
     <group position={[x, 0, 0]}>
       <Box s={[3.6, 0.14, 1.6]} p={[0, 2.5, 0]} c="#e9d3b6" ro={0.55} />
@@ -141,14 +167,14 @@ function Desk() {
       <Box s={[1.1, 0.05, 0.75]} p={[-0.7, 2.6, 0.1]} c="#d5d9e2" ro={0.4} />
       <group position={[-0.7, 2.62, -0.26]} rotation={[-0.2, 0, 0]}>
         <Box s={[1.1, 0.72, 0.04]} p={[0, 0.36, 0]} c="#d5d9e2" ro={0.4} />
-        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial color="#bfe9f5" /></mesh>
+        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} color="#000000" /></mesh>
       </group>
       {/* desk lamp */}
       <Cyl r={0.2} h={0.06} p={[1.2, 2.6, -0.2]} c="#14182b" />
       <Box s={[0.05, 0.7, 0.05]} p={[1.2, 2.95, -0.2]} r={[0, 0, 0.15]} c="#14182b" />
       <mesh position={[1.1, 3.35, -0.1]} rotation={[0.4, 0, 0.3]}>
         <coneGeometry args={[0.24, 0.3, 20, 1, true]} />
-        <meshStandardMaterial color="#c6f432" emissive="#c6f432" emissiveIntensity={0.25} side={THREE.DoubleSide} />
+        <meshStandardMaterial ref={cone} color="#c6f432" emissive="#c6f432" emissiveIntensity={0} side={THREE.DoubleSide} />
       </mesh>
       {/* books + mug */}
       <Box s={[0.6, 0.12, 0.45]} p={[0.35, 2.63, 0.4]} c="#e8504a" />
@@ -169,19 +195,87 @@ function Desk() {
   );
 }
 
-function Window() {
+function Window({ env }: { env: EnvRef }) {
   const sky = useMemo(() => canvasTex(256, 320, paintSky), []);
+  const glowTex = useMemo(() => canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    r.addColorStop(0, "rgba(255,248,232,1)");
+    r.addColorStop(0.4, "rgba(255,236,204,.45)");
+    r.addColorStop(1, "rgba(255,236,204,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, w, h);
+  }), []);
+  const skyMat = useRef<THREE.MeshBasicMaterial>(null);
+  const glowMat = useRef<THREE.MeshBasicMaterial>(null);
+  const sashL = useRef<THREE.Group>(null);
+  const sashR = useRef<THREE.Group>(null);
+  const curL = useRef<THREE.Group>(null);
+  const curR = useRef<THREE.Group>(null);
+  const sun = useRef<THREE.PointLight>(null);
+  useFrame(() => {
+    const e = env.current;
+    if (skyMat.current) skyMat.current.color.setScalar(e.window);
+    if (glowMat.current) glowMat.current.opacity = 0.85 * e.flood;
+    if (sun.current) sun.current.intensity = 70 * e.flood;
+    // casements swing into the room; curtains are pushed aside
+    if (sashL.current) sashL.current.rotation.y = -1.75 * e.sash;
+    if (sashR.current) sashR.current.rotation.y = 1.75 * e.sash;
+    if (curL.current) { curL.current.position.x = -2.0 - 0.4 * e.sash; curL.current.rotation.z = 0.05 * e.sash; }
+    if (curR.current) { curR.current.position.x = 2.0 + 0.4 * e.sash; curR.current.rotation.z = -0.05 * e.sash; }
+  });
   const x = 9.6, y = 6.0;
+  const Sash = ({ r, hinge, dir }: { r: React.RefObject<THREE.Group | null>; hinge: number; dir: 1 | -1 }) => (
+    <group ref={r} position={[hinge, 0, 0.13]}>
+      <group position={[dir * 0.725, 0, 0]}>
+        <Box s={[1.45, 0.09, 0.07]} p={[0, 1.75, 0]} c="#ffffff" ro={0.5} />
+        <Box s={[1.45, 0.09, 0.07]} p={[0, -1.75, 0]} c="#ffffff" ro={0.5} />
+        <Box s={[0.09, 3.6, 0.07]} p={[-0.68, 0, 0]} c="#ffffff" ro={0.5} />
+        <Box s={[0.09, 3.6, 0.07]} p={[0.68, 0, 0]} c="#ffffff" ro={0.5} />
+        <Box s={[1.3, 0.05, 0.05]} p={[0, 0.1, 0]} c="#ffffff" ro={0.5} />
+        <mesh position={[0, 0, 0]}>
+          <planeGeometry args={[1.3, 3.4]} />
+          <meshBasicMaterial color="#cfe9ff" transparent opacity={0.12} depthWrite={false} />
+        </mesh>
+      </group>
+    </group>
+  );
   return (
     <group position={[x, y, WALL_Z + 0.02]}>
       <Box s={[3.3, 4.0, 0.16]} p={[0, 0, 0]} c="#ffffff" ro={0.5} />
-      <mesh position={[0, 0, 0.09]}><planeGeometry args={[2.9, 3.6]} /><meshBasicMaterial map={sky} /></mesh>
-      <Box s={[0.1, 3.6, 0.1]} p={[0, 0, 0.12]} c="#ffffff" ro={0.5} />
-      <Box s={[2.9, 0.1, 0.1]} p={[0, 0.1, 0.12]} c="#ffffff" ro={0.5} />
+      <mesh position={[0, 0, 0.09]}><planeGeometry args={[2.9, 3.6]} /><meshBasicMaterial ref={skyMat} map={sky} color="#000000" /></mesh>
+      <Sash r={sashL} hinge={-1.45} dir={1} />
+      <Sash r={sashR} hinge={1.45} dir={-1} />
       <Box s={[3.7, 0.16, 0.5]} p={[0, -2.08, 0.2]} c="#ffffff" ro={0.5} />
-      <Soft s={[0.8, 4.4, 0.3]} p={[-2.0, -0.1, 0.3]} c="#f6c9d0" r={0.1} />
-      <Soft s={[0.8, 4.4, 0.3]} p={[2.0, -0.1, 0.3]} c="#f6c9d0" r={0.1} />
+      <group ref={curL} position={[-2.0, -0.1, 0.3]}><Soft s={[0.8, 4.4, 0.3]} p={[0, 0, 0]} c="#f6c9d0" r={0.1} /></group>
+      <group ref={curR} position={[2.0, -0.1, 0.3]}><Soft s={[0.8, 4.4, 0.3]} p={[0, 0, 0]} c="#f6c9d0" r={0.1} /></group>
       <Box s={[5.2, 0.08, 0.08]} p={[0, 2.25, 0.35]} c="#8a6a48" />
+      {/* light pouring in once the window is open */}
+      <mesh position={[0, -0.2, 0.55]} renderOrder={5}>
+        <planeGeometry args={[11, 11]} />
+        <meshBasicMaterial ref={glowMat} map={glowTex} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <pointLight ref={sun} position={[0, 0, 0.9]} intensity={0} distance={26} decay={1.5} color="#fff1d8" />
+    </group>
+  );
+}
+
+function FloorLamp({ env }: { env: EnvRef }) {
+  const shade = useRef<THREE.MeshStandardMaterial>(null);
+  const light = useRef<THREE.PointLight>(null);
+  useFrame(() => {
+    const k = env.current.lamps;
+    if (shade.current) shade.current.emissiveIntensity = 0.7 * k;
+    if (light.current) light.current.intensity = 2.2 * k;
+  });
+  return (
+    <group position={[6.6, 0, -0.1]}>
+      <Cyl r={0.35} h={0.08} p={[0, 0.04, 0]} c="#14182b" />
+      <Cyl r={0.03} h={4.6} p={[0, 2.35, 0]} c="#14182b" />
+      <mesh position={[0, 4.75, 0]}>
+        <cylinderGeometry args={[0.35, 0.55, 0.65, 24, 1, true]} />
+        <meshStandardMaterial ref={shade} color="#fff3d6" emissive="#ffe2a8" emissiveIntensity={0} side={THREE.DoubleSide} />
+      </mesh>
+      <pointLight ref={light} position={[0, 4.6, 0.4]} intensity={0} distance={8} decay={1.6} color="#ffe2b0" />
     </group>
   );
 }
@@ -197,7 +291,7 @@ function Plant({ p }: { p: V3 }) {
   );
 }
 
-export default function Bedroom() {
+export default function Bedroom({ env }: { env: EnvRef }) {
   const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, 14), []);
   const paper = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), ROOM_W / 4, WALL_H / 4), []);
   const rug = useMemo(() => canvasTex(512, 512, paintRug), []);
@@ -205,8 +299,6 @@ export default function Bedroom() {
 
   return (
     <group>
-      <color attach="background" args={["#efe3ea"]} />
-
       {/* floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROOM_CX, 0, 27]} receiveShadow>
         <planeGeometry args={[ROOM_W, 56]} />
@@ -232,10 +324,10 @@ export default function Bedroom() {
       </mesh>
 
       <Bed />
-      <Nightstand />
-      <Desk />
-      <Window />
-      <FairyLights />
+      <Nightstand env={env} />
+      <Desk env={env} />
+      <Window env={env} />
+      <FairyLights env={env} />
 
       {/* posters above the bed */}
       {([[-9.7, 5.4], [-8.1, 5.9], [-6.5, 5.4]] as [number, number][]).map(([px, py], i) => (
@@ -250,15 +342,7 @@ export default function Bedroom() {
       <Soft s={[1.3, 0.7, 1.3]} p={[7.2, 1.25, 3.2]} c="#2fc3d8" r={0.35} rot={[0.1, 0.5, 0]} />
       <Plant p={[13.6, 0, 0.1]} />
       <Plant p={[-12.4, 0, 0.0]} />
-      <group position={[6.6, 0, -0.1]}>
-        <Cyl r={0.35} h={0.08} p={[0, 0.04, 0]} c="#14182b" />
-        <Cyl r={0.03} h={4.6} p={[0, 2.35, 0]} c="#14182b" />
-        <mesh position={[0, 4.75, 0]}>
-          <cylinderGeometry args={[0.35, 0.55, 0.65, 24, 1, true]} />
-          <meshStandardMaterial color="#fff3d6" emissive="#ffe2a8" emissiveIntensity={0.7} side={THREE.DoubleSide} />
-        </mesh>
-        <pointLight position={[0, 4.6, 0.4]} intensity={2.2} distance={8} decay={1.6} color="#ffe2b0" />
-      </group>
+      <FloorLamp env={env} />
     </group>
   );
 }

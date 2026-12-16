@@ -9,7 +9,7 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--paper);color:var(--ink);font-family:var(--body);overflow:hidden}
+body{background:#000;color:var(--ink);font-family:var(--body);overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--cobalt);outline-offset:3px}
 
@@ -17,20 +17,18 @@ nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:
 nav button{background:none;border:0;padding:6px 2px;text-transform:uppercase;border-bottom:1px solid transparent}
 nav button:hover{border-bottom-color:var(--ink)}
 
-/* ---- loader: WELCOME, then teal mosaic dissolve ---- */
-#loader{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:28px}
-#loader h1{margin:auto 0;font-family:var(--display);font-weight:400;color:var(--teal);font-size:clamp(56px,16vw,200px);letter-spacing:-.02em;line-height:.9}
-#loader .count{align-self:flex-end;font-family:var(--display);font-size:clamp(48px,12vw,140px);color:var(--teal);line-height:1}
-#loader .count small{font-size:.35em}
-#loader .lnote{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
-#loader.solid{background:var(--teal)}
-#loader.solid>*{visibility:hidden}
-#mosaic{position:fixed;inset:0;z-index:100;display:grid;pointer-events:none}
-#mosaic i{background:var(--teal);opacity:1;transition:opacity .08s linear}
-#mosaic i.off{opacity:0}
+/* ---- prologue: white-out between the window and the wardrobe ---- */
+#flash{position:fixed;inset:0;z-index:90;background:#fff8ec;opacity:0;pointer-events:none;transition:opacity 1.3s ease-out}
+#flash.on{opacity:1;transition:opacity .9s ease-in}
 
-/* ---- 3D scene ---- */
-#scene{position:fixed;inset:0;transition:filter .5s,transform .5s;background:radial-gradient(ellipse at 50% 90%,#e4ecf6,transparent 60%),var(--paper)}
+/* ---- "Open here" button in front of the window ---- */
+.openbtn{font-family:"Cormorant Garamond","Playfair Display",Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(20px,2.4vw,30px);letter-spacing:.06em;color:#fff1d6;background:rgba(20,14,8,.35);border:1px solid rgba(255,214,150,.75);border-radius:999px;padding:.55em 1.9em;cursor:pointer;white-space:nowrap;backdrop-filter:blur(3px);text-shadow:0 0 14px rgba(255,200,120,.9);animation:openIn 1.2s ease-out both,openGlow 2.6s ease-in-out 1.2s infinite;transition:opacity .5s,transform .5s,background .3s}
+.openbtn:hover{background:rgba(255,214,150,.22);transform:scale(1.05)}
+.openbtn.out{opacity:0;pointer-events:none;transform:scale(1.15);animation:none}
+@keyframes openIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes openGlow{0%,100%{box-shadow:0 0 14px rgba(255,200,120,.35),inset 0 0 10px rgba(255,200,120,.15)}50%{box-shadow:0 0 34px rgba(255,200,120,.75),inset 0 0 18px rgba(255,200,120,.3)}}
+
+#scene{position:fixed;inset:0;transition:filter .5s,transform .5s;background:#000}
 body.modal #scene{filter:blur(14px);transform:scale(1.04)}
 #scene canvas{display:block}
 .lab{background:#fff;border:1.2px solid var(--ink);border-radius:99px;padding:5px 11px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;transition:background .2s,opacity .3s}

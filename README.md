@@ -36,3 +36,15 @@ Users who prefer reduced motion skip the move.
 
 Import the repo in Vercel. It is detected as a Next.js project, so no settings are needed.
 Every push to `main` then deploys automatically.
+
+
+## Opening sequence
+
+The page opens in pitch black. A glowing light enters from the left, drags a trail of particles to the centre
+and condenses into the word "Caren". The camera then glides through the text toward the bedroom window, an
+"Open here" button waits in front of it, and clicking it swings the window open, floods the room with light and
+descends onto the wardrobe.
+
+- `components/Prologue.tsx` - GPU particle trail, text morph, camera dolly, button and window-opening timeline
+- `lib/types.ts` - `Env`, the shared lighting state that brings the lamps, fairy lights and daylight up from black
+- Links such as `/#about` and reduced-motion users skip straight to the lit room.

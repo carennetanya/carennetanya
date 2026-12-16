@@ -83,6 +83,7 @@ export default function CameraRig({
 
   useFrame(({ clock, camera, size, pointer }, delta) => {
     const c = s.current;
+    if (c.mode === "wait" && !go) return; // the prologue owns the camera until it hands over
     const now = clock.elapsedTime;
     const aspect = size.width / size.height;
     const home = homeOf(aspect);

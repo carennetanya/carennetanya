@@ -2,17 +2,15 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mosaic, Welcome } from "./Loader";
 import Panels, { type WorkSub } from "./Panels";
 import { SECTIONS, type SectionKey } from "@/lib/types";
 
 const LockerScene = dynamic(() => import("./LockerScene"), { ssr: false });
 
-type Phase = "welcome" | "solid" | "mosaic" | "done";
 const isKey = (h: string): h is SectionKey => (SECTIONS as string[]).includes(h);
 
 export default function Portfolio() {
-  const [phase, setPhase] = useState<Phase>("welcome");
+  const [flash, setFlash] = useState(false); // white-out that hides the cut from the window to the wardrobe
   const [go, setGo] = useState(false); // starts the camera move
   const [introDone, setIntroDone] = useState(false);
   const [focus, setFocus] = useState<SectionKey | null>(null); // where the camera is
@@ -21,11 +19,11 @@ export default function Portfolio() {
   const shownRef = useRef<SectionKey | null>(null);
   const timer = useRef(0);
 
-  const onFull = useCallback(() => {
-    setPhase("solid");
-    setTimeout(() => { setPhase("mosaic"); setGo(true); }, 220);
+  const onPhase = useCallback((p: "flash" | "done") => {
+    if (p === "flash") { setFlash(true); return; }
+    setGo(true);
+    window.setTimeout(() => setFlash(false), 350);
   }, []);
-  const onMosaicDone = useCallback(() => setPhase("done"), []);
 
   const open = useCallback((k: SectionKey, push = true) => {
     window.clearTimeout(timer.current);
@@ -86,13 +84,12 @@ export default function Portfolio() {
         ))}
       </nav>
 
-      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} />
+      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} onPhase={onPhase} />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
       <Panels shown={shown} sub={sub} setSub={setSub} />
 
-      {(phase === "welcome" || phase === "solid") && <Welcome solid={phase === "solid"} onFull={onFull} />}
-      {phase === "mosaic" && <Mosaic onDone={onMosaicDone} />}
+      <div id="flash" className={flash ? "on" : ""} aria-hidden />
     </>
   );
 }
