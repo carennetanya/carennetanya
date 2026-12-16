@@ -270,6 +270,31 @@ export function paintNightSky(g: G, w: number, h: number) {
   for (const [dx, dy, r] of [[-9, -6, 7], [8, 5, 9], [-4, 12, 5], [12, -10, 4]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, 7); g.fill(); }
 }
 
+/** Equirectangular daytime sky: blue gradient, soft clouds and a sun where the moon sits at night. */
+export function paintDaySky(g: G, w: number, h: number) {
+  const rnd = seeded(33);
+  const gr = g.createLinearGradient(0, 0, 0, h * 0.5);
+  gr.addColorStop(0, "#3f8fe0");
+  gr.addColorStop(0.6, "#8cc6f5");
+  gr.addColorStop(1, "#dcefff");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h * 0.5);
+  g.fillStyle = "#cfd8e2";
+  g.fillRect(0, h * 0.5, w, h * 0.5);
+  for (let i = 0; i < 46; i++) {
+    const x = rnd() * w, y = h * (0.1 + rnd() * 0.36), k = 30 + rnd() * 70;
+    g.fillStyle = `rgba(255,255,255,${0.55 + rnd() * 0.4})`;
+    for (const [dx, dy, r] of [[0, 0, 1], [0.9, 0.15, 0.8], [-0.9, 0.2, 0.75], [0.3, -0.3, 0.7]]) {
+      g.beginPath(); g.ellipse(x + dx * k, y + dy * k * 0.5, k * r * 0.9, k * r * 0.4, 0, 0, 7); g.fill();
+    }
+  }
+  const mx = w * 0.205, my = h * 0.2;
+  const halo = g.createRadialGradient(mx, my, 0, mx, my, 220);
+  halo.addColorStop(0, "rgba(255,250,225,.95)"); halo.addColorStop(0.2, "rgba(255,240,190,.4)"); halo.addColorStop(1, "rgba(255,240,190,0)");
+  g.fillStyle = halo; g.beginPath(); g.arc(mx, my, 220, 0, 7); g.fill();
+  g.fillStyle = "#fffbe6"; g.beginPath(); g.arc(mx, my, 34, 0, 7); g.fill();
+}
+
 export function paintGlow(g: G, w: number, h: number) {
   const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
   r.addColorStop(0, "rgba(255,244,214,1)");

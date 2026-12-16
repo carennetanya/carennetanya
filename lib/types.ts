@@ -22,8 +22,19 @@ export type Env = {
   day: number;   // soft moonlit ambient light inside the room
   sash: number;  // 0 = window shut, 1 = both sashes wide open
   flood: number; // warm light spilling out of the opened window
+  sun: number;   // 0 = night, 1 = full daylight (driven by Real time mode)
+  xmas: number;  // 0..1, Christmas decorations and coloured lights
 };
-export const createEnv = (): Env => ({ world: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0 });
+export const createEnv = (): Env => ({ world: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0, sun: 0, xmas: 0 });
+/** Lamps and fairy lights only glow when it is dark. */
+export const lampK = (e: Env) => e.lamps * (1 - 0.95 * e.sun);
+export const bulbK = (e: Env) => e.bulbs * (1 - 0.85 * e.sun);
+
+/** Daylight 0..1 for a local clock hour: dark until ~6, up by ~7:30, down again from ~17:30 to ~19:30. */
+export function daylightAt(hour: number) {
+  const ss = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return ss(5.5, 7.5, hour) * (1 - ss(17.5, 19.5, hour));
+}
 export type EnvRef = { current: Env };
 
 /** What the prologue leaves for the camera rig: where to keep looking, or skip the move entirely. */

@@ -48,3 +48,14 @@ descends onto the wardrobe.
 - `components/Prologue.tsx` - GPU particle trail, text morph, camera dolly, button and window-opening timeline
 - `lib/types.ts` - `Env`, the shared lighting state that brings the lamps, fairy lights and daylight up from black
 - Links such as `/#about` and reduced-motion users skip straight to the lit room.
+
+## Real time and Christmas modes
+
+Two buttons sit top left once the room appears.
+
+- **Real time** matches the room to the visitor's clock. By day the sky turns blue, the city brightens, the lamps
+  and fairy lights switch off and sunlight fills the room; after about 19:30 it is night again with the lamps on.
+  Off (the default) keeps the room at night. See `daylightAt()` in `lib/types.ts` and `Env.sun`.
+- **Christmas** adds a tree, presents, a garland, a wreath, red/green/gold fairy lights and snow, and starts
+  "The Christmas Song" (Camila Cabello and Shawn Mendes) in a small embedded YouTube player (`components/Modes.tsx`,
+  video id in `SONG_ID`). The click that switches the mode on is what lets the browser autoplay the sound.

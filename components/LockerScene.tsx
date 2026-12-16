@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import Prologue from "./Prologue";
 import City from "./City";
+import Christmas from "./Christmas";
 import { SECTIONS, createEnv, type Env, type Handoff, type IntroState, type SectionKey } from "@/lib/types";
 
 const WINDOW_X = 9.6;
@@ -38,16 +39,28 @@ function useFonts() {
   return ready;
 }
 
-/** Moonlight inside the room, raised from nothing by the shared lighting state. The sky is a dome (see City). */
+/** Moonlight (or sunlight, in Real time mode by day) inside the room, raised from nothing by the shared state. */
 function LightRig({ env }: { env: { current: Env } }) {
   const hemi = useRef<THREE.HemisphereLight>(null);
   const moon = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.PointLight>(null);
+  const c = useMemo(() => ({
+    skyN: new THREE.Color("#8aa0e6"), skyD: new THREE.Color("#cfe4ff"),
+    gndN: new THREE.Color("#3a2f4d"), gndD: new THREE.Color("#8a7a68"),
+    sunN: new THREE.Color("#a9bcff"), sunD: new THREE.Color("#fff0d4"),
+  }), []);
   useFrame(() => {
-    const d = env.current.day;
-    if (hemi.current) hemi.current.intensity = 0.5 * d;
-    if (moon.current) moon.current.intensity = 0.75 * d;
-    if (fill.current) fill.current.intensity = 1.6 * d;
+    const e = env.current, d = e.day, s = e.sun;
+    if (hemi.current) {
+      hemi.current.intensity = d * (0.5 + 1.1 * s);
+      hemi.current.color.copy(c.skyN).lerp(c.skyD, s);
+      hemi.current.groundColor.copy(c.gndN).lerp(c.gndD, s);
+    }
+    if (moon.current) {
+      moon.current.intensity = d * (0.75 + 1.5 * s);
+      moon.current.color.copy(c.sunN).lerp(c.sunD, s);
+    }
+    if (fill.current) fill.current.intensity = 1.6 * d * (1 - 0.5 * s);
   });
   return (
     <>
@@ -73,14 +86,30 @@ function LightRig({ env }: { env: { current: Env } }) {
   );
 }
 
+/** Eases the time of day and the Christmas state toward whatever the buttons ask for. */
+function TimeDriver({ env, sun, xmas }: { env: { current: Env }; sun: number; xmas: boolean }) {
+  const target = useRef({ sun, xmas: xmas ? 1 : 0 });
+  target.current.sun = sun;
+  target.current.xmas = xmas ? 1 : 0;
+  useFrame((_, dt) => {
+    const e = env.current, t = target.current;
+    const k = 1 - Math.exp(-dt * 1.8);
+    e.sun += (t.sun - e.sun) * k;
+    e.xmas += (t.xmas - e.xmas) * (1 - Math.exp(-dt * 2.6));
+    if (Math.abs(e.sun - t.sun) < 0.002) e.sun = t.sun;
+    if (Math.abs(e.xmas - t.xmas) < 0.002) e.xmas = t.xmas;
+  });
+  return null;
+}
+
 function Hover({ on }: { on: boolean }) {
   useCursor(on);
   return null;
 }
 
-export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }: {
+export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, sun, xmas }: {
   go: boolean; focus: SectionKey | null; onPick: (k: SectionKey) => void; onIntroDone: () => void;
-  onPhase: () => void;
+  onPhase: () => void; sun: number; xmas: boolean;
 }) {
   const env = useRef<Env>(createEnv());
   // direct links (#about ...) and reduced motion skip the dark prologue
@@ -104,6 +133,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }:
         camera={{ fov: 32, near: 0.1, far: 600, position: [WINDOW_X, 13, -63] }}
       >
         <LightRig env={env} />
+        <TimeDriver env={env} sun={sun} xmas={xmas} />
 
         <CameraRig
           go={go}
@@ -116,6 +146,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }:
           <>
             <Bedroom env={env} />
             <City env={env} />
+            <Christmas env={env} />
             <Prologue env={env} handoff={handoff} ready={fontsReady} skip={skip} onPhase={onPhase} />
             <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
             <Hover on={active && hover !== null} />

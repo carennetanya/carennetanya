@@ -3,8 +3,8 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { canvasTex, paintCityWindows, paintGlow, paintNightSky, tile } from "@/lib/draw";
-import type { EnvRef } from "@/lib/types";
+import { canvasTex, paintCityWindows, paintDaySky, paintGlow, paintNightSky, tile } from "@/lib/draw";
+import type { Env, EnvRef } from "@/lib/types";
 import { useWorld } from "./world";
 
 /*
@@ -18,15 +18,29 @@ const ROOM_X0 = -24, ROOM_X1 = 26;  // the bedroom's span along the street
 
 const seeded = (seed: number) => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
+const lift = (k: number) => (e: Env) => 1 + k * e.sun;   // brighter by day
+const night = (k: number) => (e: Env) => 1 - k * e.sun;  // dimmer by day
+
+/** Night sky underneath, daytime sky fading in on top of it as the sun comes up (Real time mode). */
 function SkyDome({ env, reg }: { env: EnvRef; reg: ReturnType<typeof useWorld> }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const mat = useMemo(() => reg(new THREE.MeshBasicMaterial({ map: canvasTex(2048, 1024, paintNightSky), side: THREE.BackSide, depthWrite: false, toneMapped: false })), [reg]);
-  useFrame(({ camera }) => { ref.current?.position.copy(camera.position); });
-  void env;
+  const ref = useRef<THREE.Group>(null);
+  const nightMat = useMemo(() => reg(new THREE.MeshBasicMaterial({ map: canvasTex(2048, 1024, paintNightSky), side: THREE.BackSide, depthWrite: false, toneMapped: false })), [reg]);
+  const dayMat = useMemo(() => new THREE.MeshBasicMaterial({ map: canvasTex(2048, 1024, paintDaySky), side: THREE.BackSide, depthWrite: false, transparent: true, opacity: 0, toneMapped: false }), []);
+  const dusk = useMemo(() => ({ warm: new THREE.Color("#ff9a6b"), white: new THREE.Color("#ffffff"), c: new THREE.Color() }), []);
+  useFrame(({ camera }) => {
+    ref.current?.position.copy(camera.position);
+    const e = env.current;
+    dayMat.opacity = Math.min(1, e.sun * 1.6);
+    // warm tint while the sun is low (dawn and dusk), neutral at midday
+    const t = Math.min(1, Math.max(0, (e.sun - 0.35) / 0.55));
+    dusk.c.copy(dusk.warm).lerp(dusk.white, t * t * (3 - 2 * t)).multiplyScalar(e.world);
+    dayMat.color.copy(dusk.c);
+  });
   return (
-    <mesh ref={ref} material={mat} renderOrder={-100} frustumCulled={false}>
-      <sphereGeometry args={[300, 48, 32]} />
-    </mesh>
+    <group ref={ref}>
+      <mesh material={nightMat} renderOrder={-100} frustumCulled={false}><sphereGeometry args={[300, 48, 32]} /></mesh>
+      <mesh material={dayMat} renderOrder={-99} frustumCulled={false}><sphereGeometry args={[299, 48, 32]} /></mesh>
+    </group>
   );
 }
 
@@ -39,7 +53,7 @@ function Buildings({ reg }: { reg: ReturnType<typeof useWorld> }) {
       const t = base[Math.floor(rnd() * 4)].clone();
       t.needsUpdate = true;
       tile(t, Math.max(1, Math.round(w / 12.8)), Math.max(1, Math.round(h / 14.4)));
-      const m = reg(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+      const m = reg(new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), "#ffffff", lift(1.4));
       items.push({ p: [x, h / 2 - 0.05, z], s: [w, h, d], m });
     };
     // the street wall: buildings on either side of the bedroom, flush with its facade
@@ -67,15 +81,15 @@ function Buildings({ reg }: { reg: ReturnType<typeof useWorld> }) {
 
 function Street({ reg }: { reg: ReturnType<typeof useWorld> }) {
   const m = useMemo(() => ({
-    ground: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#14151d"),
-    road: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#262a35"),
-    walk: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#3d4054"),
-    curb: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#4a4c5c"),
-    dash: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#a9a58a"),
-    pole: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#262733"),
-    bulb: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#ffe4ad"),
-    glow: reg(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), "#ffffff"),
-    pool: reg(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), "#a07840"),
+    ground: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#14151d", lift(1.3)),
+    road: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#262a35", lift(1.2)),
+    walk: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#3d4054", lift(1.0)),
+    curb: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#4a4c5c", lift(1.0)),
+    dash: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#a9a58a", lift(0.4)),
+    pole: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#262733", lift(0.6)),
+    bulb: reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#ffe4ad", night(0.85)),
+    glow: reg(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), "#ffffff", night(1)),
+    pool: reg(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, paintGlow), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), "#a07840", night(1)),
   }), [reg]);
   const lamps = [-16, -2, 12, 26, 40];
   const dashes = Array.from({ length: 70 }, (_, i) => -140 + i * 6);

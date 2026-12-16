@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Box, Cyl } from "./Wardrobe";
-import type { EnvRef } from "@/lib/types";
+import { bulbK, lampK, type EnvRef } from "@/lib/types";
 import { canvasTex, paintBrickNight, paintGlow, paintPoster, paintQuilt, paintRug, paintWallpaper, paintWood, tile } from "@/lib/draw";
 import { useWorld } from "./world";
 
@@ -56,17 +56,22 @@ function FairyLights({ env }: { env: EnvRef }) {
     }
     return { curve: new THREE.CatmullRomCurve3(pts), bulbs };
   }, []);
-  // two shared materials, dimmed together by the lighting state
+  // shared materials, dimmed together by the lighting state; Christmas mode recolours them
   const mats = useMemo(() => ({
     wire: new THREE.MeshBasicMaterial({ color: "#000000" }),
-    warm: new THREE.MeshBasicMaterial({ color: "#000000" }),
-    peach: new THREE.MeshBasicMaterial({ color: "#000000" }),
+    a: new THREE.MeshBasicMaterial({ color: "#000000" }),
+    b: new THREE.MeshBasicMaterial({ color: "#000000" }),
+    c: new THREE.MeshBasicMaterial({ color: "#000000" }),
   }), []);
+  const col = useMemo(() => ({ t: new THREE.Color() }), []);
   useFrame(() => {
-    const k = env.current.bulbs;
-    mats.wire.color.set("#5a4f66").multiplyScalar(Math.max(k, env.current.day));
-    mats.warm.color.set("#fff0b8").multiplyScalar(k);
-    mats.peach.color.set("#ffd2a1").multiplyScalar(k);
+    const e = env.current;
+    const k = bulbK(e);
+    mats.wire.color.set(e.xmas > 0.5 ? "#1f5a33" : "#5a4f66").multiplyScalar(Math.max(k, e.day * 0.6));
+    const pick = (m: THREE.MeshBasicMaterial, plain: string, xm: string) => m.color.set(plain).lerp(col.t.set(xm), e.xmas).multiplyScalar(k);
+    pick(mats.a, "#ffd2a1", "#4bff8a");
+    pick(mats.b, "#fff0b8", "#ff4b55");
+    pick(mats.c, "#fff0b8", "#ffd24a");
   });
   return (
     <group>
@@ -74,7 +79,7 @@ function FairyLights({ env }: { env: EnvRef }) {
         <tubeGeometry args={[curve, 400, 0.012, 5, false]} />
       </mesh>
       {bulbs.map((b, i) => (
-        <mesh key={i} position={b} material={i % 4 === 0 ? mats.peach : mats.warm}>
+        <mesh key={i} position={b} material={i % 4 === 0 ? mats.a : i % 4 === 2 ? mats.c : mats.b}>
           <sphereGeometry args={[0.075, 10, 8]} />
         </mesh>
       ))}
@@ -124,7 +129,7 @@ function Nightstand({ env }: { env: EnvRef }) {
   const shade = useRef<THREE.MeshStandardMaterial>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame(() => {
-    const k = env.current.lamps;
+    const k = lampK(env.current);
     if (shade.current) shade.current.emissiveIntensity = 0.9 * k;
     if (light.current) light.current.intensity = 2.6 * k;
   });
@@ -155,7 +160,7 @@ function Desk({ env }: { env: EnvRef }) {
   const screen = useRef<THREE.MeshBasicMaterial>(null);
   const cone = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(() => {
-    const k = env.current.lamps;
+    const k = lampK(env.current);
     if (screen.current) screen.current.color.set("#bfe9f5").multiplyScalar(k);
     if (cone.current) cone.current.emissiveIntensity = 0.25 * k;
   });
@@ -264,7 +269,7 @@ function RoomLight({ env }: { env: EnvRef }) {
   const l = useRef<THREE.PointLight>(null);
   const bulb = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
-    const k = env.current.lamps;
+    const k = lampK(env.current);
     if (l.current) l.current.intensity = 46 * k;
     if (bulb.current) bulb.current.color.set("#ffe7b8").multiplyScalar(k);
   });
@@ -281,7 +286,7 @@ function FloorLamp({ env }: { env: EnvRef }) {
   const shade = useRef<THREE.MeshStandardMaterial>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame(() => {
-    const k = env.current.lamps;
+    const k = lampK(env.current);
     if (shade.current) shade.current.emissiveIntensity = 0.7 * k;
     if (light.current) light.current.intensity = 2.2 * k;
   });
@@ -339,9 +344,9 @@ export default function Bedroom({ env }: { env: EnvRef }) {
     t.repeat.set(1 / 16, 1 / 8);
     // line the painted windows up with the real one
     t.offset.set(((4 - WIN.x) / 16 + 1) % 1, ((4 - WIN.y) / 8 + 1) % 1);
-    return reg(new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, toneMapped: false }));
+    return reg(new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, toneMapped: false }), "#ffffff", (e) => 1 + 0.9 * e.sun);
   }, [reg]);
-  const roofMat = useMemo(() => reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#1b1c25"), [reg]);
+  const roofMat = useMemo(() => reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#1b1c25", (e) => 1 + 1.5 * e.sun), [reg]);
 
   return (
     <group>

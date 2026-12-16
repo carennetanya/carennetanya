@@ -95,7 +95,7 @@ function Door({ intro }: { intro: React.MutableRefObject<IntroState> }) {
   useFrame(({ clock }) => {
     if (!hinge.current) return;
     const s = intro.current.start;
-    const k = s < 0 ? 0 : clamp01((clock.elapsedTime - s - DOOR_DELAY) / DOOR_DURATION);
+    const k = s === -1 ? 0 : clamp01((clock.elapsedTime - s - DOOR_DELAY) / DOOR_DURATION);
     hinge.current.rotation.y = 2.35 * easeOutBack(k);
   });
   return (
