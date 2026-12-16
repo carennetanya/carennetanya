@@ -106,12 +106,12 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   g.restore();
   // title
   g.fillStyle = "#16111a"; g.textAlign = "left";
-  g.font = `${10.4 * u}px Anton,Impact,sans-serif`; g.fillText("STUDENT ID", 33 * u, 14 * u);
-  g.font = `italic ${7 * u}px 'Rozha One',Georgia,serif`; g.fillText("PASS", 33 * u + 41 * u, 14 * u);
+  g.font = `${9.4 * u}px Anton,Impact,sans-serif`; g.fillText("STUDENT ID", 33 * u, 12.6 * u);
+  g.font = `italic ${6.2 * u}px 'Rozha One',Georgia,serif`; g.fillText("PASS", 33 * u + 37 * u, 12.6 * u);
   g.fillStyle = "#f0397f"; g.textAlign = "right"; g.font = `700 ${3.4 * u}px 'Space Mono',monospace`;
   g.fillText("#NCH26", 96 * u, 8 * u);
   // stamp
-  g.save(); g.translate(86 * u, 33 * u); g.rotate(0.24); g.globalAlpha = 0.85;
+  g.save(); g.translate(86 * u, 26 * u); g.rotate(0.24); g.globalAlpha = 0.85;
   g.strokeStyle = "#3c4ea8"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 7.3 * u, 0, 7); g.stroke();
   g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 5 * u, 0, 7); g.stroke();
   g.fillStyle = "#3c4ea8"; g.textAlign = "center"; g.font = `700 ${1.6 * u}px 'Space Mono',monospace`;
@@ -120,10 +120,10 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   g.font = `700 ${4 * u}px sans-serif`; g.fillText("✓", 0, 1.4 * u);
   g.restore();
   // info grid
-  const gx = 33 * u, gy = 25 * u, gw = 62.5 * u;
-  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(gx, gy, gw, 26 * u);
+  const gx = 33 * u, gy = 21.5 * u, gw = 62.5 * u;
+  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(gx, gy, gw, 31 * u);
   g.strokeStyle = "#16111a"; g.lineWidth = 0.35 * u;
-  g.strokeRect(gx, gy, gw, 24.2 * u);
+  g.strokeRect(gx, gy, gw, 31 * u);
   const cell = (label: string, text: string, x: number, y: number, mw: number, fs = 3) => {
     g.textAlign = "left"; g.fillStyle = "#8a5a6c"; g.font = `${1.7 * u}px 'Space Mono',monospace`; g.fillText(label, x + 1.2 * u, y + 2.2 * u);
     g.fillStyle = "#16111a"; g.font = `${fs * u}px Anton,Impact,sans-serif`;
@@ -140,9 +140,12 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   g.beginPath(); g.moveTo(gx, gy + 14 * u); g.lineTo(gx + gw, gy + 14 * u); g.moveTo(gx + gw / 2, gy + 14 * u); g.lineTo(gx + gw / 2, gy + 24.2 * u); g.stroke();
   cell("based in", "Surabaya, Indonesia", gx, gy + 14 * u, gw / 2, 2.5);
   cell("focus", "Software & Web Development, Hardware / IoT", gx + gw / 2, gy + 14 * u, gw / 2, 2.5);
-  // email
-  g.fillStyle = "#e0306f"; g.textAlign = "left"; g.font = `700 ${2.1 * u}px 'Space Mono',monospace`;
-  g.fillText("netanya.caren@gmail.com", 33 * u, 56 * u);
+  // email row inside the box
+  g.beginPath(); g.moveTo(gx, gy + 24.2 * u); g.lineTo(gx + gw, gy + 24.2 * u); g.stroke();
+  g.textAlign = "left"; g.fillStyle = "#8a5a6c"; g.font = `${1.7 * u}px 'Space Mono',monospace`;
+  g.fillText("email", gx + 1.2 * u, gy + 26.4 * u);
+  g.fillStyle = "#e0306f"; g.font = `700 ${2.3 * u}px 'Space Mono',monospace`;
+  g.fillText("netanya.caren@gmail.com", gx + 1.2 * u, gy + 29.6 * u);
   // barcode
   g.fillStyle = "#16111a";
   for (let x = 0, i = 0; x < 24 * u; i++) { const bw = [0.5, 1, 0.4, 0.8][i % 4] * u; g.fillRect(4.5 * u + x, 46.5 * u, bw, 9 * u); x += bw + [0.5, 0.9, 0.3][i % 3] * u; }
