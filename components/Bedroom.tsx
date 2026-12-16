@@ -6,7 +6,8 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Box, Cyl } from "./Wardrobe";
 import type { EnvRef } from "@/lib/types";
-import { canvasTex, paintPoster, paintQuilt, paintRug, paintSky, paintWallpaper, paintWood, tile } from "@/lib/draw";
+import { canvasTex, paintBrickNight, paintGlow, paintPoster, paintQuilt, paintRug, paintWallpaper, paintWood, tile } from "@/lib/draw";
+import { useWorld } from "./world";
 
 type V3 = [number, number, number];
 
@@ -19,6 +20,8 @@ const WALL_Z = -0.9;
 const ROOM_X0 = -24, ROOM_X1 = 26;
 const ROOM_W = ROOM_X1 - ROOM_X0, ROOM_CX = (ROOM_X0 + ROOM_X1) / 2;
 const WALL_H = 14;
+const DEPTH = 24;            // the room runs from the street wall (z=-1) to z=23
+const WIN = { x: 9.6, y: 6.0, w: 3.0, h: 3.7 }; // the opening cut through the wall
 
 function Soft({ s, p, c, r = 0.12, ro = 0.85, m, rot }: {
   s: V3; p: V3; c?: string; r?: number; ro?: number; m?: THREE.Material | THREE.Material[]; rot?: V3;
@@ -196,34 +199,25 @@ function Desk({ env }: { env: EnvRef }) {
 }
 
 function Window({ env }: { env: EnvRef }) {
-  const sky = useMemo(() => canvasTex(256, 320, paintSky), []);
-  const glowTex = useMemo(() => canvasTex(256, 256, (g, w, h) => {
-    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    r.addColorStop(0, "rgba(255,248,232,1)");
-    r.addColorStop(0.4, "rgba(255,236,204,.45)");
-    r.addColorStop(1, "rgba(255,236,204,0)");
-    g.fillStyle = r;
-    g.fillRect(0, 0, w, h);
-  }), []);
-  const skyMat = useRef<THREE.MeshBasicMaterial>(null);
+  const reg = useWorld(env);
+  const glass = useMemo(() => reg(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), "#9fb8ff"), [reg]);
+  const glowTex = useMemo(() => canvasTex(256, 256, paintGlow), []);
   const glowMat = useRef<THREE.MeshBasicMaterial>(null);
   const sashL = useRef<THREE.Group>(null);
   const sashR = useRef<THREE.Group>(null);
   const curL = useRef<THREE.Group>(null);
   const curR = useRef<THREE.Group>(null);
-  const sun = useRef<THREE.PointLight>(null);
+  const spill = useRef<THREE.PointLight>(null);
   useFrame(() => {
     const e = env.current;
-    if (skyMat.current) skyMat.current.color.setScalar(e.window);
-    if (glowMat.current) glowMat.current.opacity = 0.85 * e.flood;
-    if (sun.current) sun.current.intensity = 70 * e.flood;
+    if (glowMat.current) glowMat.current.color.setScalar(0.5 * e.flood);
+    if (spill.current) spill.current.intensity = 40 * e.flood;
     // casements swing into the room; curtains are pushed aside
     if (sashL.current) sashL.current.rotation.y = -1.75 * e.sash;
     if (sashR.current) sashR.current.rotation.y = 1.75 * e.sash;
     if (curL.current) { curL.current.position.x = -2.0 - 0.4 * e.sash; curL.current.rotation.z = 0.05 * e.sash; }
     if (curR.current) { curR.current.position.x = 2.0 + 0.4 * e.sash; curR.current.rotation.z = -0.05 * e.sash; }
   });
-  const x = 9.6, y = 6.0;
   const Sash = ({ r, hinge, dir }: { r: React.RefObject<THREE.Group | null>; hinge: number; dir: 1 | -1 }) => (
     <group ref={r} position={[hinge, 0, 0.13]}>
       <group position={[dir * 0.725, 0, 0]}>
@@ -232,29 +226,53 @@ function Window({ env }: { env: EnvRef }) {
         <Box s={[0.09, 3.6, 0.07]} p={[-0.68, 0, 0]} c="#ffffff" ro={0.5} />
         <Box s={[0.09, 3.6, 0.07]} p={[0.68, 0, 0]} c="#ffffff" ro={0.5} />
         <Box s={[1.3, 0.05, 0.05]} p={[0, 0.1, 0]} c="#ffffff" ro={0.5} />
-        <mesh position={[0, 0, 0]}>
+        {/* the glass: a faint cool sheen so it reads as a window from outside */}
+        <mesh renderOrder={6}>
           <planeGeometry args={[1.3, 3.4]} />
-          <meshBasicMaterial color="#cfe9ff" transparent opacity={0.12} depthWrite={false} />
+          <primitive object={glass} attach="material" />
         </mesh>
       </group>
     </group>
   );
   return (
-    <group position={[x, y, WALL_Z + 0.02]}>
-      <Box s={[3.3, 4.0, 0.16]} p={[0, 0, 0]} c="#ffffff" ro={0.5} />
-      <mesh position={[0, 0, 0.09]}><planeGeometry args={[2.9, 3.6]} /><meshBasicMaterial ref={skyMat} map={sky} color="#000000" /></mesh>
+    <group position={[WIN.x, WIN.y, WALL_Z + 0.02]}>
+      {/* frame: four bars around the opening, so you can see straight through it */}
+      <Box s={[3.3, 0.2, 0.16]} p={[0, 1.9, 0]} c="#ffffff" ro={0.5} />
+      <Box s={[3.3, 0.2, 0.16]} p={[0, -1.9, 0]} c="#ffffff" ro={0.5} />
+      <Box s={[0.2, 4.0, 0.16]} p={[-1.55, 0, 0]} c="#ffffff" ro={0.5} />
+      <Box s={[0.2, 4.0, 0.16]} p={[1.55, 0, 0]} c="#ffffff" ro={0.5} />
       <Sash r={sashL} hinge={-1.45} dir={1} />
       <Sash r={sashR} hinge={1.45} dir={-1} />
+      {/* sills, inside and out */}
       <Box s={[3.7, 0.16, 0.5]} p={[0, -2.08, 0.2]} c="#ffffff" ro={0.5} />
+      <Box s={[3.7, 0.16, 0.5]} p={[0, -2.08, -0.5]} c="#bdb7ad" ro={0.7} />
       <group ref={curL} position={[-2.0, -0.1, 0.3]}><Soft s={[0.8, 4.4, 0.3]} p={[0, 0, 0]} c="#f6c9d0" r={0.1} /></group>
       <group ref={curR} position={[2.0, -0.1, 0.3]}><Soft s={[0.8, 4.4, 0.3]} p={[0, 0, 0]} c="#f6c9d0" r={0.1} /></group>
       <Box s={[5.2, 0.08, 0.08]} p={[0, 2.25, 0.35]} c="#8a6a48" />
-      {/* light pouring in once the window is open */}
-      <mesh position={[0, -0.2, 0.55]} renderOrder={5}>
-        <planeGeometry args={[11, 11]} />
-        <meshBasicMaterial ref={glowMat} map={glowTex} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      {/* warm light spilling out of the opened window */}
+      <mesh position={[0, -0.3, -1.6]} rotation={[0, Math.PI, 0]} renderOrder={7}>
+        <planeGeometry args={[9, 9]} />
+        <meshBasicMaterial ref={glowMat} map={glowTex} color="#000000" transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
       </mesh>
-      <pointLight ref={sun} position={[0, 0, 0.9]} intensity={0} distance={26} decay={1.5} color="#fff1d8" />
+      <pointLight ref={spill} position={[0, -0.2, 0.9]} intensity={0} distance={14} decay={1.6} color="#ffd9a0" />
+    </group>
+  );
+}
+
+/** The overhead room light that makes the inside glow warmly through the glass. */
+function RoomLight({ env }: { env: EnvRef }) {
+  const l = useRef<THREE.PointLight>(null);
+  const bulb = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    const k = env.current.lamps;
+    if (l.current) l.current.intensity = 46 * k;
+    if (bulb.current) bulb.current.color.set("#ffe7b8").multiplyScalar(k);
+  });
+  return (
+    <group position={[9.6, 0, 4.5]}>
+      <Cyl r={0.012} h={2.6} p={[0, 12.7, 0]} c="#2a2a33" />
+      <mesh position={[0, 11.2, 0]}><sphereGeometry args={[0.55, 20, 16]} /><meshBasicMaterial ref={bulb} color="#000000" /></mesh>
+      <pointLight ref={l} position={[0, 10.6, 0]} intensity={0} distance={34} decay={1.5} color="#ffd9a6" />
     </group>
   );
 }
@@ -292,30 +310,69 @@ function Plant({ p }: { p: V3 }) {
 }
 
 export default function Bedroom({ env }: { env: EnvRef }) {
-  const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, 14), []);
+  const reg = useWorld(env);
+  const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, DEPTH / 4), []);
   const paper = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), ROOM_W / 4, WALL_H / 4), []);
+  const paperWorld = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), 0.25, 0.25), []); // uv = world units
   const rug = useMemo(() => canvasTex(512, 512, paintRug), []);
   const posters = useMemo(() => [0, 1, 2].map((v) => canvasTex(256, 340, (g, w, h) => paintPoster(g, w, h, v))), []);
+
+  // the back wall with a real opening for the window, plus the brick face seen from the street
+  const { wallGeo, facadeGeo } = useMemo(() => {
+    const outline = () => {
+      const sh = new THREE.Shape();
+      sh.moveTo(ROOM_X0, 0); sh.lineTo(ROOM_X1, 0); sh.lineTo(ROOM_X1, WALL_H); sh.lineTo(ROOM_X0, WALL_H);
+      const hole = new THREE.Path();
+      const x0 = WIN.x - WIN.w / 2, x1 = WIN.x + WIN.w / 2, y0 = WIN.y - WIN.h / 2, y1 = WIN.y + WIN.h / 2;
+      hole.moveTo(x0, y0); hole.lineTo(x0, y1); hole.lineTo(x1, y1); hole.lineTo(x1, y0);
+      sh.holes.push(hole);
+      return sh;
+    };
+    return {
+      wallGeo: new THREE.ExtrudeGeometry(outline(), { depth: 0.2, bevelEnabled: false }),
+      facadeGeo: new THREE.ShapeGeometry(outline()),
+    };
+  }, []);
+  const facadeMat = useMemo(() => {
+    const t = canvasTex(1024, 512, paintBrickNight);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / 16, 1 / 8);
+    // line the painted windows up with the real one
+    t.offset.set(((4 - WIN.x) / 16 + 1) % 1, ((4 - WIN.y) / 8 + 1) % 1);
+    return reg(new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, toneMapped: false }));
+  }, [reg]);
+  const roofMat = useMemo(() => reg(new THREE.MeshBasicMaterial({ toneMapped: false }), "#1b1c25"), [reg]);
 
   return (
     <group>
       {/* floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROOM_CX, 0, 27]} receiveShadow>
-        <planeGeometry args={[ROOM_W, 56]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROOM_CX, 0, -1 + DEPTH / 2]} receiveShadow>
+        <planeGeometry args={[ROOM_W, DEPTH]} />
         <meshStandardMaterial map={wood} roughness={0.6} />
       </mesh>
-
-      {/* back wall, painted wainscot, rail, baseboard */}
-      <mesh position={[ROOM_CX, WALL_H / 2, WALL_Z - 0.1]} receiveShadow>
-        <boxGeometry args={[ROOM_W, WALL_H, 0.2]} />
-        <meshStandardMaterial map={paper} roughness={0.95} />
+      {/* ceiling, and the roof seen from outside */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[ROOM_CX, WALL_H, -1 + DEPTH / 2]}>
+        <planeGeometry args={[ROOM_W, DEPTH]} />
+        <meshStandardMaterial color="#d9ccd6" roughness={0.95} />
       </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[ROOM_CX, WALL_H + 0.05, -1 + DEPTH / 2]} material={roofMat}>
+        <planeGeometry args={[ROOM_W, DEPTH]} />
+      </mesh>
+
+      {/* back wall: wallpaper inside, brick outside, a window-shaped hole through both */}
+      <mesh geometry={wallGeo} position={[0, 0, WALL_Z - 0.2]} receiveShadow>
+        <meshStandardMaterial attach="material-0" map={paperWorld} roughness={0.95} />
+        <meshStandardMaterial attach="material-1" color="#e9d9de" roughness={0.95} />
+      </mesh>
+      <mesh geometry={facadeGeo} position={[0, 0, WALL_Z - 0.215]} material={facadeMat} />
       <Box s={[ROOM_W, 1.9, 0.06]} p={[ROOM_CX, 0.95, WALL_Z + 0.03]} c="#cfe0ee" ro={0.8} />
       <Box s={[ROOM_W, 0.12, 0.12]} p={[ROOM_CX, 1.92, WALL_Z + 0.05]} c="#ffffff" ro={0.6} />
       <Box s={[ROOM_W, 0.34, 0.1]} p={[ROOM_CX, 0.17, WALL_Z + 0.06]} c="#ffffff" ro={0.6} />
-      {/* side walls */}
-      <mesh position={[ROOM_X0 - 0.1, WALL_H / 2, 27]} receiveShadow><boxGeometry args={[0.2, WALL_H, 56]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
-      <mesh position={[ROOM_X1 + 0.1, WALL_H / 2, 27]} receiveShadow><boxGeometry args={[0.2, WALL_H, 56]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
+      {/* side walls and the front wall, which closes the room (the camera ends up inside) */}
+      <mesh position={[ROOM_X0 - 0.1, WALL_H / 2, -1 + DEPTH / 2]} receiveShadow><boxGeometry args={[0.2, WALL_H, DEPTH]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
+      <mesh position={[ROOM_X1 + 0.1, WALL_H / 2, -1 + DEPTH / 2]} receiveShadow><boxGeometry args={[0.2, WALL_H, DEPTH]} /><meshStandardMaterial color="#f3e2e7" roughness={0.95} /></mesh>
+      <mesh position={[ROOM_CX, WALL_H / 2, -1 + DEPTH + 0.1]} receiveShadow><boxGeometry args={[ROOM_W, WALL_H, 0.2]} /><meshStandardMaterial map={paper} roughness={0.95} /></mesh>
+      <RoomLight env={env} />
 
       {/* rug in front of the wardrobe (the open door swings over it) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.0, 0.025, 5.6]} scale={[1, 0.74, 1]} receiveShadow>

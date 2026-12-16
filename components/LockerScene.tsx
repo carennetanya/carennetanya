@@ -9,7 +9,10 @@ import Bedroom from "./Bedroom";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import Prologue from "./Prologue";
-import { SECTIONS, createEnv, type Env, type IntroState, type SectionKey } from "@/lib/types";
+import City from "./City";
+import { SECTIONS, createEnv, type Env, type Handoff, type IntroState, type SectionKey } from "@/lib/types";
+
+const WINDOW_X = 9.6;
 
 const LABELS: Record<SectionKey, { at: [number, number, number]; text: string }> = {
   about: { at: [-0.4, 3.9, 0.9], text: "About" },
@@ -35,25 +38,24 @@ function useFonts() {
   return ready;
 }
 
-/** Room-wide lights and the background fade up from black with the shared lighting state. */
+/** Moonlight inside the room, raised from nothing by the shared lighting state. The sky is a dome (see City). */
 function LightRig({ env }: { env: { current: Env } }) {
   const hemi = useRef<THREE.HemisphereLight>(null);
-  const sun = useRef<THREE.DirectionalLight>(null);
+  const moon = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.PointLight>(null);
-  const day = useMemo(() => new THREE.Color("#efe3ea"), []);
-  useFrame(({ scene }) => {
+  useFrame(() => {
     const d = env.current.day;
-    if (hemi.current) hemi.current.intensity = 1.7 * d;
-    if (sun.current) sun.current.intensity = 2.2 * d;
+    if (hemi.current) hemi.current.intensity = 0.5 * d;
+    if (moon.current) moon.current.intensity = 0.75 * d;
     if (fill.current) fill.current.intensity = 1.6 * d;
-    (scene.background as THREE.Color).setRGB(0, 0, 0).lerp(day, d);
   });
   return (
     <>
       <color attach="background" args={["#000000"]} />
-      <hemisphereLight ref={hemi} args={["#ffffff", "#b4c6e0", 0]} />
+      <hemisphereLight ref={hemi} args={["#8aa0e6", "#3a2f4d", 0]} />
       <directionalLight
-        ref={sun}
+        ref={moon}
+        color="#a9bcff"
         position={[-4, 9, 9]}
         intensity={0}
         castShadow
@@ -78,7 +80,7 @@ function Hover({ on }: { on: boolean }) {
 
 export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }: {
   go: boolean; focus: SectionKey | null; onPick: (k: SectionKey) => void; onIntroDone: () => void;
-  onPhase: (p: "flash" | "done") => void;
+  onPhase: () => void;
 }) {
   const env = useRef<Env>(createEnv());
   // direct links (#about ...) and reduced motion skip the dark prologue
@@ -88,6 +90,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }:
   );
   const fontsReady = useFonts();
   const intro = useRef<IntroState>({ start: -1 });
+  const handoff = useRef<Handoff>({ look: null, skip: false });
   const [hover, setHover] = useState<SectionKey | null>(null);
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
@@ -98,7 +101,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }:
         shadows
         flat
         dpr={[1, 2]}
-        camera={{ fov: 32, near: 0.1, far: 200, position: [-30, 60, 40] }}
+        camera={{ fov: 32, near: 0.1, far: 600, position: [WINDOW_X, 13, -63] }}
       >
         <LightRig env={env} />
 
@@ -106,12 +109,14 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase }:
           go={go}
           focus={focus}
           intro={intro}
+          handoff={handoff}
           onDone={() => { setIdle(true); onIntroDone(); }}
         />
         {fontsReady && (
           <>
             <Bedroom env={env} />
-            <Prologue env={env} ready={fontsReady} skip={skip} onPhase={onPhase} />
+            <City env={env} />
+            <Prologue env={env} handoff={handoff} ready={fontsReady} skip={skip} onPhase={onPhase} />
             <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (

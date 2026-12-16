@@ -10,7 +10,6 @@ const LockerScene = dynamic(() => import("./LockerScene"), { ssr: false });
 const isKey = (h: string): h is SectionKey => (SECTIONS as string[]).includes(h);
 
 export default function Portfolio() {
-  const [flash, setFlash] = useState(false); // white-out that hides the cut from the window to the wardrobe
   const [go, setGo] = useState(false); // starts the camera move
   const [introDone, setIntroDone] = useState(false);
   const [focus, setFocus] = useState<SectionKey | null>(null); // where the camera is
@@ -19,11 +18,7 @@ export default function Portfolio() {
   const shownRef = useRef<SectionKey | null>(null);
   const timer = useRef(0);
 
-  const onPhase = useCallback((p: "flash" | "done") => {
-    if (p === "flash") { setFlash(true); return; }
-    setGo(true);
-    window.setTimeout(() => setFlash(false), 350);
-  }, []);
+  const onPhase = useCallback(() => setGo(true), []);
 
   const open = useCallback((k: SectionKey, push = true) => {
     window.clearTimeout(timer.current);
@@ -88,8 +83,6 @@ export default function Portfolio() {
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
       <Panels shown={shown} sub={sub} setSub={setSub} />
-
-      <div id="flash" className={flash ? "on" : ""} aria-hidden />
     </>
   );
 }

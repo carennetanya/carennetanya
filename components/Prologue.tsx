@@ -4,19 +4,20 @@ import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import type { EnvRef } from "@/lib/types";
+import type { EnvRef, Handoff } from "@/lib/types";
 
 /*
- * Opening sequence, all in 3D, in a room that starts completely dark.
+ * Opening sequence, all in 3D, at night. We start OUTSIDE the building, in total darkness.
  *
  *   0.0s  black
  *   0.6s  a light enters from the left and drags a trail of glowing particles to the centre
- *   ~3.4s the trail condenses, head first, into the word "Caren" (particles, then a crisp glow)
- *   ~5.2s the camera glides straight through the text toward the bedroom window,
- *         which slowly glows; the lamps and fairy lights come on as it arrives
- *   ~8.4s an "Open here" button waits in front of the window
- *   click the window swings open, light pours in, the room floods, and hand-over to the
- *         wardrobe camera move (CameraRig)
+ *   ~3.4s the trail condenses, head first, into the word "Caren"
+ *   ~5.2s the camera flies straight through the text; the night city, the moon and the stars appear
+ *         around a brick building with one lit window, and the camera closes in on it
+ *   ~10s  we are in front of the window, looking in at the bedroom through the glass,
+ *         with an "Open here" button on the outside sill
+ *   click the window swings open, warm light spills out, and the camera flies in through it
+ *         and turns to the wardrobe (CameraRig takes over from there)
  */
 
 export const WINDOW = new THREE.Vector3(9.6, 6.0, -0.88);
@@ -28,31 +29,36 @@ const TRAVEL = 1.9;   // head crosses from the screen edge to the centre
 const TRAIL = 0.9;    // length of the trail, in seconds of travel
 const MORPH = 1.0;    // time each particle takes to settle into the text
 const HOLD = 0.8;     // text rests before the camera moves
-const ZOOM = 3.2;     // dolly to the window
+const ZOOM = 5.4;     // flight from afar to the window
 const T_FORM = LEAD + TRAVEL + TRAIL + MORPH;
 const T_ZOOM = T_FORM + HOLD;
 const T_READY = T_ZOOM + ZOOM;
 
-const FLASH_AT = 0.9; // seconds after the click when the white-out begins
-const DONE_AT = 1.9;  // seconds after the click when control passes to the wardrobe camera
+const START_DIST = 48;          // how far from the facade the camera starts
+const START_Y = 13, START_LOOK_Y = 9;
+const END_Y = 12.3, END_LOOK_Y = 8.2;   // end high and look down into the room through the glass
+const TEXT_DIST = 8;            // the lettering hangs this far in front of the first camera position
+
+const ENTER_AT = 0.4;           // seconds after the click before the camera starts moving in
+const ENTER_FOR = 3.8;
+const DONE_AT = ENTER_AT + ENTER_FOR + 0.1;
+const INSIDE = new THREE.Vector3(9.6, 5.0, 3.4);
+const INSIDE_LOOK = new THREE.Vector3(-4, 3.6, 7.0);
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ss = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 const VERT = /* glsl */ `
 attribute vec3 aTarget; attribute float aIdx; attribute vec4 aRand;
-uniform float uTime, uStartX, uL, uTrail, uSpeed, uMorphT, uTextW, uDisperse, uScale, uSize, uAlpha, uHalo;
-uniform vec3 uCenter;
+uniform float uTime, uL, uTrail, uSpeed, uMorphT, uTextW, uDisperse, uScale, uSize, uAlpha, uHalo;
+uniform vec3 uStart, uCenter, uRight, uUp, uFwd;
 varying float vA; varying float vHot;
 
 vec3 pathAt(float u) {
   float k = 1.0 - u;
   float amp = uTextW * 0.22;
-  return vec3(mix(uStartX, uCenter.x, u),
-              uCenter.y + amp * k * sin(u * 5.2 + 0.4),
-              uCenter.z + amp * 0.9 * k * sin(u * 3.1 + 1.2));
+  return mix(uStart, uCenter, u) + uUp * amp * k * sin(u * 5.2 + 0.4) + uFwd * amp * 0.9 * k * sin(u * 3.1 + 1.2);
 }
 
 void main() {
@@ -73,7 +79,7 @@ void main() {
     float m = clamp((s - uL) / (uSpeed * uMorphT), 0.0, 1.0);
     float e = m * m * (3.0 - 2.0 * m);
     vec3 from = pathAt(1.0) + (aRand.xyz - 0.5) * uTextW * 0.01;
-    vec3 to = uCenter + vec3(aTarget.x * uTextW, aTarget.y * uTextW, aTarget.z);
+    vec3 to = uCenter + uRight * (aTarget.x * uTextW) + uUp * (aTarget.y * uTextW) + uFwd * aTarget.z;
     vec3 bump = (aRand.xyz - 0.5) * uTextW * 0.55 * sin(e * 3.14159);
     p = mix(from, to, e) + bump + (aRand.xyz - 0.5) * 0.012 * m;
     a = 0.75 + 0.25 * sin(uTime * 3.0 + aRand.w * 40.0) * m;
@@ -81,7 +87,7 @@ void main() {
     hot = (1.0 - m) * 0.6;
   }
   // dispersal while the camera flies through the lettering
-  p += (aRand.xyz - 0.5) * 2.0 * uDisperse * uTextW * 1.4 + vec3(0.0, 0.0, uDisperse * uTextW * 0.8 * aRand.w);
+  p += (aRand.xyz - 0.5) * 2.0 * uDisperse * uTextW * 1.4 - uFwd * (uDisperse * uTextW * 0.8 * aRand.w);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float size = uSize * sz * (0.7 + 0.6 * aRand.w) * mix(1.0, 7.0, uHalo);
@@ -125,8 +131,8 @@ function buildText() {
   return { pts, W, H, tex };
 }
 
-export default function Prologue({ env, ready, skip, onPhase }: {
-  env: EnvRef; ready: boolean; skip: boolean; onPhase: (p: "flash" | "done") => void;
+export default function Prologue({ env, handoff, ready, skip, onPhase }: {
+  env: EnvRef; handoff: { current: Handoff }; ready: boolean; skip: boolean; onPhase: () => void;
 }) {
   const [showBtn, setShowBtn] = useState(false);
   const [fade, setFade] = useState(false);
@@ -155,14 +161,16 @@ export default function Prologue({ env, ready, skip, onPhase }: {
   }, []);
 
   const mats = useMemo(() => {
+    const V3 = () => ({ value: new THREE.Vector3() });
     const make = (halo: number) => new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG,
       transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
       uniforms: {
-        uTime: { value: 0 }, uStartX: { value: 0 }, uL: { value: 1 }, uTrail: { value: 1 }, uSpeed: { value: 1 },
+        uTime: { value: 0 }, uL: { value: 1 }, uTrail: { value: 1 }, uSpeed: { value: 1 },
         uMorphT: { value: MORPH }, uTextW: { value: 5 }, uDisperse: { value: 0 }, uScale: { value: 400 },
         uSize: { value: 0.03 }, uAlpha: { value: 1 }, uHalo: { value: halo },
-        uCenter: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color("#ffd9a0") },
+        uStart: V3(), uCenter: V3(), uRight: V3(), uUp: V3(), uFwd: V3(),
+        uColor: { value: new THREE.Color("#ffd9a0") },
       },
     });
     return [make(0), make(1)];
@@ -170,7 +178,11 @@ export default function Prologue({ env, ready, skip, onPhase }: {
 
   const textMat = useRef<THREE.MeshBasicMaterial>(null);
   const textMesh = useRef<THREE.Mesh>(null);
-  const st = useRef({ t0: -1, phase: "intro" as "intro" | "ready" | "opening" | "done", wantOpen: false, openT0: 0, flashed: false, done: false });
+  const st = useRef({ t0: -1, phase: "intro" as "intro" | "ready" | "opening" | "done", wantOpen: false, openT0: 0, done: false });
+  const tmp = useMemo(() => ({
+    f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), c: new THREE.Vector3(),
+    s: new THREE.Vector3(), look: new THREE.Vector3(), m: new THREE.Matrix4(),
+  }), []);
 
   useFrame(({ clock, camera, size, pointer }) => {
     const s = st.current;
@@ -181,72 +193,97 @@ export default function Prologue({ env, ready, skip, onPhase }: {
 
     // hash links and reduced motion skip straight to the lit room
     if (skip && !s.done) {
-      Object.assign(e, { window: 1, lamps: 1, bulbs: 1, day: 1, sash: 1, flood: 0 });
+      Object.assign(e, { world: 1, lamps: 1, bulbs: 1, day: 1, sash: 1, flood: 0 });
       s.done = true; s.phase = "done"; setShowFx(false);
-      cb.current("done");
+      handoff.current.skip = true;
+      cb.current();
       return;
     }
+    if (s.done) return;
 
     const aspect = size.width / size.height;
-    const dFinal = Math.max(7.4, 1.9 / (TAN * aspect));
-    const camZ0 = WINDOW.z + dFinal + 9.6, camZf = WINDOW.z + dFinal;
-    const textZ = camZ0 - 8;
-    const halfW = 8 * TAN * aspect;
-    const textW = Math.min(6, halfW * 1.56);
+    const dFinal = Math.max(28, 3.8 / (TAN * aspect));
+    const D0 = Math.max(START_DIST, dFinal * 8);
+    const camZf = WINDOW.z - dFinal;
     const t = now - s.t0;
     const p = clamp01((t - T_ZOOM) / ZOOM);
 
+    // the first camera pose, and the screen axes the lettering is laid out on
+    tmp.s.set(WINDOW.x, START_Y, WINDOW.z - D0);
+    tmp.look.set(WINDOW.x, START_LOOK_Y, WINDOW.z);
+    tmp.f.subVectors(tmp.look, tmp.s).normalize();
+    tmp.r.crossVectors(tmp.f, new THREE.Vector3(0, 1, 0)).normalize();
+    tmp.u.crossVectors(tmp.r, tmp.f).normalize();
+    tmp.c.copy(tmp.s).addScaledVector(tmp.f, TEXT_DIST);
+
     /* ---- the light trail and the lettering ---- */
     if (showFx) {
-      const startX = WINDOW.x - (halfW + 0.9);
-      const L = WINDOW.x - startX;
+      const halfW = TEXT_DIST * TAN * aspect;
+      const textW = Math.min(6, halfW * 1.56);
+      const L = halfW + 0.9;
       const speed = L / TRAVEL;
       const dpr = Math.min(window.devicePixelRatio, 2);
       for (const m of mats) {
         const u = m.uniforms;
         u.uTime.value = Math.max(0, t - LEAD);
-        u.uStartX.value = startX; u.uL.value = L; u.uSpeed.value = speed; u.uTrail.value = speed * TRAIL;
-        u.uTextW.value = textW; u.uCenter.value.set(WINDOW.x, 6.1, textZ);
-        u.uDisperse.value = ss(0.02, 0.55, p);
+        u.uL.value = L; u.uSpeed.value = speed; u.uTrail.value = speed * TRAIL;
+        u.uTextW.value = textW;
+        u.uCenter.value.copy(tmp.c);
+        u.uStart.value.copy(tmp.c).addScaledVector(tmp.r, -L);
+        u.uRight.value.copy(tmp.r); u.uUp.value.copy(tmp.u); u.uFwd.value.copy(tmp.f);
+        u.uDisperse.value = ss(0.0, 0.32, p);
         u.uScale.value = (size.height * dpr) / (2 * TAN);
         u.uSize.value = 0.034 * (textW / 6);
       }
       if (textMesh.current) {
-        textMesh.current.position.set(WINDOW.x, 6.1, textZ + 0.02);
+        textMesh.current.position.copy(tmp.c).addScaledVector(tmp.f, 0.02);
+        tmp.m.makeBasis(tmp.r, tmp.u, tmp.f.clone().negate());
+        textMesh.current.quaternion.setFromRotationMatrix(tmp.m);
         textMesh.current.scale.set(textW, textW * ratio, 1);
       }
-      if (textMat.current) textMat.current.opacity = ss(T_FORM - 0.5, T_FORM + 0.3, t) * (1 - ss(0.0, 0.5, p));
-      if (p > 0.6) setShowFx(false);
+      if (textMat.current) textMat.current.opacity = ss(T_FORM - 0.5, T_FORM + 0.3, t) * (1 - ss(0.0, 0.25, p));
+      if (p > 0.45) setShowFx(false);
     }
 
-    /* ---- room lighting and camera ---- */
+    /* ---- the night world and the room's lights, and the camera ---- */
     if (s.phase === "intro" || s.phase === "ready") {
-      e.window = 0.1 * ss(T_FORM - 0.5, T_FORM + 1, t) + 0.9 * ss(0.12, 0.95, p);
-      e.lamps = 0.9 * ss(0.55, 1, p);
-      e.bulbs = 0.9 * ss(0.4, 1, p);
-      e.day = 0; e.sash = 0; e.flood = 0;
+      e.world = ss(0.04, 0.42, p);
+      e.lamps = ss(0.1, 0.55, p);
+      e.bulbs = 0.9 * ss(0.3, 0.8, p);
+      e.day = 0.6 * ss(0.25, 0.9, p);
+      e.sash = 0; e.flood = 0;
       if (s.phase === "intro" && t >= T_READY) { s.phase = "ready"; setShowBtn(true); }
       if (s.wantOpen && s.phase === "ready") { s.phase = "opening"; s.openT0 = now; setFade(true); }
+
+      // fly in from afar: distance falls exponentially, height and gaze settle onto the window
+      const ez = easeInOutCubic(p);
+      const d = D0 * Math.pow(dFinal / D0, ez);
+      let x = WINDOW.x, y = START_Y + (END_Y - START_Y) * ez;
+      if (s.phase === "ready") { x += pointer.x * 0.18; y += pointer.y * 0.08; }
+      camera.position.set(x, y, WINDOW.z - d);
+      camera.lookAt(WINDOW.x, START_LOOK_Y + (END_LOOK_Y - START_LOOK_Y) * ez, WINDOW.z);
     }
-    if (s.phase === "opening" || s.phase === "done") {
+    if (s.phase === "opening") {
       const tau = now - s.openT0;
       e.sash = easeInOutCubic(clamp01(tau / 1.6));
-      e.flood = tau < DONE_AT ? ss(0.3, 1.5, tau) : Math.max(0, 1 - (tau - DONE_AT) / 1.6);
-      e.day = ss(0.8, 1.9, tau);
-      e.window = 0.9 + 0.1 * e.sash; e.lamps = 0.9 + 0.1 * e.day; e.bulbs = 0.9 + 0.1 * e.day;
-      if (s.phase === "opening") {
-        if (tau >= FLASH_AT && !s.flashed) { s.flashed = true; cb.current("flash"); }
-        if (tau >= DONE_AT) { s.phase = "done"; s.done = true; setShowBtn(false); cb.current("done"); }
-      }
-    }
+      e.flood = ss(0.2, 1.4, tau) * (1 - ss(2.4, 4.4, tau));
+      e.lamps = 1; e.bulbs = 0.9 + 0.1 * ss(0, 3, tau); e.day = 0.6 + 0.4 * ss(1.5, 4.2, tau); e.world = 1;
 
-    if (!s.done) {
-      const ez = easeInOutCubic(p);
-      let x = WINDOW.x, y = 6.0 + (5.3 - 6.0) * ez, z = camZ0 + (camZf - camZ0) * ez;
-      if (s.phase === "ready" || s.phase === "opening") { x += pointer.x * 0.18; y += pointer.y * 0.08; }
-      if (s.phase === "opening") z -= 0.9 * easeOut(clamp01((now - s.openT0) / DONE_AT));
-      camera.position.set(x, y, z);
-      camera.lookAt(WINDOW.x, 6.15 + (5.35 - 6.15) * easeInOutCubic(p), WINDOW.z);
+      // through the window, then turn toward the wardrobe
+      const q = easeInOutCubic(clamp01((tau - ENTER_AT) / ENTER_FOR));
+      const w = ss(0.55, 1, q);
+      // height: come down to the sill line as we cross the wall, then settle at eye level inside
+      const qc = (WINDOW.z - camZf) / (INSIDE.z - camZf);
+      const y = q < qc ? END_Y + (WINDOW.y - END_Y) * (q / qc) : WINDOW.y + (INSIDE.y - WINDOW.y) * ((q - qc) / (1 - qc));
+      camera.position.set(WINDOW.x, y, camZf + (INSIDE.z - camZf) * q);
+      tmp.look.set(WINDOW.x, END_LOOK_Y, WINDOW.z).lerp(INSIDE_LOOK, w);
+      camera.lookAt(tmp.look);
+
+      if (tau >= DONE_AT) {
+        s.phase = "done"; s.done = true; setShowBtn(false);
+        handoff.current.look = [INSIDE_LOOK.x, INSIDE_LOOK.y, INSIDE_LOOK.z];
+        cb.current();
+      }
     }
   });
 
@@ -263,7 +300,7 @@ export default function Prologue({ env, ready, skip, onPhase }: {
         </>
       )}
       {showBtn && (
-        <Html position={[WINDOW.x, 4.45, WINDOW.z + 1.3]} center zIndexRange={[30, 0]}>
+        <Html position={[WINDOW.x, 5.0, WINDOW.z - 1.4]} center zIndexRange={[30, 0]}>
           <button className={"openbtn" + (fade ? " out" : "")} onClick={() => { st.current.wantOpen = true; }}>
             Open here
           </button>

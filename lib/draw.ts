@@ -227,16 +227,126 @@ export function paintPoster(g: G, w: number, h: number, variant: number) {
   g.strokeRect(3, 3, w - 6, h - 6);
 }
 
-export function paintSky(g: G, w: number, h: number) {
-  const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, "#9fd3ff");
-  gr.addColorStop(1, "#e9f6ff");
+/** Equirectangular night sky: deep gradient, a warm city glow at the horizon, stars and a moon. */
+export function paintNightSky(g: G, w: number, h: number) {
+  const rnd = seeded(21);
+  const gr = g.createLinearGradient(0, 0, 0, h * 0.5);
+  gr.addColorStop(0, "#03050d");
+  gr.addColorStop(0.55, "#0a1233");
+  gr.addColorStop(0.85, "#2a2150");
+  gr.addColorStop(1, "#7a4d5c");
   g.fillStyle = gr;
+  g.fillRect(0, 0, w, h * 0.5);
+  g.fillStyle = "#0a0910";
+  g.fillRect(0, h * 0.5, w, h * 0.5);
+  // stars, thinning out toward the glowing horizon
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd() * w, y = Math.pow(rnd(), 0.8) * h * 0.48;
+    const a = (0.25 + rnd() * 0.75) * (1 - (y / (h * 0.5)) * 0.8);
+    g.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${a})`;
+    const r = rnd() < 0.04 ? 2.4 : rnd() < 0.25 ? 1.5 : 0.9;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = rnd() * w, y = rnd() * h * 0.36;
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.moveTo(x, y - 7); g.lineTo(x, y + 7); g.stroke();
+  }
+  // soft streaks of cloud
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * w, y = h * (0.28 + rnd() * 0.18), rw = 90 + rnd() * 220;
+    const cg = g.createRadialGradient(x, y, 0, x, y, rw);
+    cg.addColorStop(0, "rgba(70,60,110,.20)"); cg.addColorStop(1, "rgba(70,60,110,0)");
+    g.save(); g.translate(x, y); g.scale(1, 0.16); g.translate(-x, -y);
+    g.fillStyle = cg; g.beginPath(); g.arc(x, y, rw, 0, 7); g.fill(); g.restore();
+  }
+  // the moon, high in the direction the camera first looks
+  const mx = w * 0.205, my = h * 0.2;
+  const halo = g.createRadialGradient(mx, my, 0, mx, my, 150);
+  halo.addColorStop(0, "rgba(255,246,214,.55)"); halo.addColorStop(0.25, "rgba(200,215,255,.18)"); halo.addColorStop(1, "rgba(120,150,255,0)");
+  g.fillStyle = halo; g.beginPath(); g.arc(mx, my, 150, 0, 7); g.fill();
+  g.fillStyle = "#f6f1dc"; g.beginPath(); g.arc(mx, my, 30, 0, 7); g.fill();
+  g.fillStyle = "rgba(170,165,140,.35)";
+  for (const [dx, dy, r] of [[-9, -6, 7], [8, 5, 9], [-4, 12, 5], [12, -10, 4]]) { g.beginPath(); g.arc(mx + dx, my + dy, r, 0, 7); g.fill(); }
+}
+
+export function paintGlow(g: G, w: number, h: number) {
+  const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  r.addColorStop(0, "rgba(255,244,214,1)");
+  r.addColorStop(0.35, "rgba(255,210,140,.45)");
+  r.addColorStop(1, "rgba(255,190,110,0)");
+  g.fillStyle = r;
   g.fillRect(0, 0, w, h);
-  g.fillStyle = "rgba(255,255,255,.9)";
-  const blob = (x: number, y: number, s: number) => { [[0, 0, 1], [0.9, 0.2, 0.8], [-0.9, 0.25, 0.75], [0.3, -0.3, 0.7]].forEach(([dx, dy, k]) => { g.beginPath(); g.arc(x + dx * s, y + dy * s, s * k * 0.6, 0, 7); g.fill(); }); };
-  blob(w * 0.3, h * 0.35, w * 0.12);
-  blob(w * 0.72, h * 0.6, w * 0.1);
+}
+
+/**
+ * The outside of the bedroom wall at night: dark red-brown brick with a row of tall windows.
+ * One tile covers 16 x 8 units: a dark window at x=4 (the real one is cut out of the wall there)
+ * and a warmly lit neighbour at x=12.
+ */
+export function paintBrickNight(g: G, w: number, h: number) {
+  const rnd = seeded(5);
+  const u = w / 16; // pixels per unit
+  g.fillStyle = "#2b1511";
+  g.fillRect(0, 0, w, h);
+  const bh = u * 0.24, bw = u * 0.62;
+  for (let y = 0, row = 0; y < h; y += bh, row++) {
+    for (let x = -(row % 2 ? bw / 2 : 0); x < w; x += bw) {
+      const v = rnd();
+      g.fillStyle = v < 0.25 ? "#4f261d" : v < 0.5 ? "#5d2d22" : v < 0.75 ? "#47211a" : "#673428";
+      g.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+    }
+  }
+  // weathering streaks and a cool moonlit wash
+  for (let i = 0; i < 70; i++) {
+    g.fillStyle = `rgba(10,6,8,${0.05 + rnd() * 0.1})`;
+    g.fillRect(rnd() * w, rnd() * h * 0.4, 2 + rnd() * 5, h * (0.2 + rnd() * 0.5));
+  }
+  const wash = g.createLinearGradient(0, 0, 0, h);
+  wash.addColorStop(0, "rgba(80,100,170,.16)"); wash.addColorStop(1, "rgba(20,20,40,.1)");
+  g.fillStyle = wash; g.fillRect(0, 0, w, h);
+
+  const win = (cx: number, lit: boolean) => {
+    const px = cx * u, py = h / 2;
+    const fw = 3.3 * u, fh = 4.0 * u;
+    g.fillStyle = "#3a3733"; g.fillRect(px - fw / 2 - 5, py - fh / 2 - 12, fw + 10, 12);          // lintel
+    g.fillStyle = "#4a4640"; g.fillRect(px - fw / 2 - 8, py + fh / 2, fw + 16, 12);               // sill
+    g.fillStyle = "#cfc8bb"; g.fillRect(px - fw / 2, py - fh / 2, fw, fh);                        // frame
+    const iw = 2.9 * u, ih = 3.6 * u;
+    const gr = g.createLinearGradient(px - iw / 2, py - ih / 2, px + iw / 2, py + ih / 2);
+    if (lit) { gr.addColorStop(0, "#ffcf7d"); gr.addColorStop(1, "#e89b4d"); } else { gr.addColorStop(0, "#1c2740"); gr.addColorStop(1, "#0b101c"); }
+    g.fillStyle = gr; g.fillRect(px - iw / 2, py - ih / 2, iw, ih);
+    if (lit) { g.fillStyle = "rgba(140,50,50,.55)"; g.fillRect(px - iw / 2, py - ih / 2, iw * 0.3, ih); g.fillRect(px + iw / 2 - iw * 0.3, py - ih / 2, iw * 0.3, ih); }
+    g.fillStyle = "#cfc8bb"; g.fillRect(px - 3, py - ih / 2, 6, ih); g.fillRect(px - iw / 2, py - 3 - ih * 0.05, iw, 6);
+  };
+  win(4, false);
+  win(12, true);
+}
+
+/** A grid of 4 x 4 windows, some lit, for the surrounding city buildings (one tile = 4 x 4 windows). */
+export function paintCityWindows(g: G, w: number, h: number, variant: number) {
+  const rnd = seeded(40 + variant * 17);
+  const base = ["#161a26", "#1d1b2b", "#12151f", "#201d2a"][variant % 4];
+  const lit = [0.32, 0.5, 0.22, 0.42][variant % 4];
+  g.fillStyle = base;
+  g.fillRect(0, 0, w, h);
+  const cw = w / 4, ch = h / 4;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const x = c * cw + cw * 0.2, y = r * ch + ch * 0.18, ww = cw * 0.6, hh = ch * 0.56;
+    const on = rnd() < lit;
+    if (on) {
+      const k = rnd();
+      g.fillStyle = k < 0.7 ? "#ffd27a" : k < 0.9 ? "#ffe9b8" : "#a9d4ff";
+      g.fillRect(x, y, ww, hh);
+      g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x, y, ww, hh * 0.3);
+    } else {
+      g.fillStyle = "#222c42"; g.fillRect(x, y, ww, hh);
+      g.fillStyle = "rgba(120,150,210,.12)"; g.fillRect(x, y, ww * 0.5, hh);
+    }
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, y + hh, ww, 3);
+  }
+  g.fillStyle = "rgba(255,255,255,.04)";
+  for (let i = 0; i < 4; i++) g.fillRect(i * cw, 0, 2, h);
 }
 
 /* ---------------- wardrobe textures ---------------- */

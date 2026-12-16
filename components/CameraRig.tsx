@@ -3,27 +3,21 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { INTRO_SECONDS, type IntroState, type SectionKey } from "@/lib/types";
+import type { Handoff, IntroState, SectionKey } from "@/lib/types";
 
 /*
- * Camera move, matched to the reference video:
- *   1. The wardrobe is tiny and far away, seen from HIGH ABOVE and from the left side.
- *   2. The camera swings round to face the wardrobe while descending (top-down -> eye level)
- *      and dollying in, so the bank grows and squares up.
- *   3. About 40% of the way through, the second door swings open (see Wardrobe.tsx).
- *   4. It settles on a framing of the open wardrobe. Nothing is skipped or cut.
+ * Camera move after the prologue: the camera is inside the bedroom, just past the window, looking
+ * across the room. It glides to the home framing of the wardrobe, turning smoothly to face it,
+ * and about a second in the second door swings open (see Wardrobe.tsx).
  */
 
 const V = THREE.Vector3;
 const TAN = Math.tan((32 / 2) * (Math.PI / 180)); // vertical fov 32deg
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-/** Mostly ease-out (fast, then settling) with a little ease-in so the start is not a jerk. */
-const swoop = (t: number) => 0.65 * easeOut(t) + 0.35 * easeInOut(t);
-
-const START = { azimuth: -0.95, elevation: 1.2, radiusFactor: 3.4, pivot: new V(1.1, 2.2, 0) };
+const GLIDE = 3.4;
 const END_ELEVATION = 0.08;
+const _q = new THREE.Quaternion();
 
 const itemLook: Record<SectionKey, [number, number, number]> = {
   about: [-0.4, 4.55, 0.2],
@@ -47,17 +41,19 @@ function spherical(out: THREE.Vector3, pivot: THREE.Vector3, r: number, azimuth:
   );
 }
 
-type Mode = "wait" | "intro" | "idle" | "tween" | "hold";
+type Mode = "wait" | "glide" | "idle" | "tween" | "hold";
 
 export default function CameraRig({
   go,
   focus,
   intro,
+  handoff,
   onDone,
 }: {
   go: boolean;
   focus: SectionKey | null;
   intro: React.MutableRefObject<IntroState>;
+  handoff: React.MutableRefObject<Handoff>;
   onDone: () => void;
 }) {
   const reduce = useRef(false);
@@ -76,6 +72,9 @@ export default function CameraRig({
     pos: new V(),
     look: new V(),
     homePos: new V(),
+    gP: new V(),
+    gD: new V(),
+    gQ: new THREE.Quaternion(),
     pivot: new V(),
     pk: 0,
     focus: null as SectionKey | null,
@@ -90,30 +89,31 @@ export default function CameraRig({
     spherical(c.homePos, home.pivot, home.radius, 0, END_ELEVATION);
 
     if (c.mode === "wait") {
-      const r0 = home.radius * START.radiusFactor;
-      spherical(c.pos, START.pivot, r0, START.azimuth, START.elevation);
-      c.look.copy(START.pivot);
       if (go) {
-        if (reduce.current) {
+        const h = handoff.current;
+        if (h.skip || reduce.current || !h.look) {
           intro.current.start = -1000; // door already open
           c.mode = "idle";
           onDone();
         } else {
-          c.mode = "intro";
+          // start from wherever the prologue left the camera, looking where it was looking
+          c.gP.copy(camera.position);
+          c.gD.set(h.look[0], h.look[1], h.look[2]).sub(c.gP).normalize();
+          const d1 = new V().subVectors(home.pivot, c.homePos).normalize();
+          c.gQ.setFromUnitVectors(c.gD, d1);
+          c.pos.copy(c.gP);
+          c.look.copy(c.gP).addScaledVector(c.gD, 10);
+          c.mode = "glide";
           c.t0 = now;
           intro.current.start = now;
         }
       }
-    } else if (c.mode === "intro") {
-      const k = clamp01((now - c.t0) / INTRO_SECONDS);
-      const r0 = home.radius * START.radiusFactor;
-      const sw = swoop(k);
-      // zoom perceptually evenly: interpolate the logarithm of the distance
-      const r = r0 * Math.pow(home.radius / r0, sw);
-      const az = START.azimuth * (1 - sw);
-      const el = START.elevation + (END_ELEVATION - START.elevation) * easeOut(clamp01(k * 1.12));
-      c.look.lerpVectors(START.pivot, home.pivot, easeInOut(k));
-      spherical(c.pos, c.look, r, az, el);
+    } else if (c.mode === "glide") {
+      const k = clamp01((now - c.t0) / GLIDE);
+      const e = easeInOut(k);
+      c.pos.lerpVectors(c.gP, c.homePos, e);
+      _q.identity().slerp(c.gQ, e);
+      c.look.copy(c.gD).applyQuaternion(_q).multiplyScalar(10).add(c.pos);
       if (k >= 1) {
         c.mode = "idle";
         onDone();

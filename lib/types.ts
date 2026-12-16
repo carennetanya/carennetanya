@@ -12,15 +12,19 @@ export const DOOR_DURATION = 1.1;
 
 /**
  * Lighting state shared by the whole scene. Everything starts at 0 (pitch black) and the
- * prologue raises it step by step: window glow, then lamps and fairy lights, then daylight.
+ * prologue raises it step by step: the night world outside, then the lamps and fairy lights,
+ * then the moonlight inside the room.
  */
 export type Env = {
-  window: number; // glow of the sky seen through the window
-  lamps: number;  // nightstand, desk and floor lamps, laptop screen
-  bulbs: number;  // fairy lights and their wire
-  day: number;    // room-wide light and background colour
-  sash: number;   // 0 = window shut, 1 = both sashes wide open
-  flood: number;  // light pouring in through the opened window
+  world: number; // the night city, sky and exterior wall (0 = invisible)
+  lamps: number; // room light, nightstand, desk and floor lamps, laptop screen
+  bulbs: number; // fairy lights and their wire
+  day: number;   // soft moonlit ambient light inside the room
+  sash: number;  // 0 = window shut, 1 = both sashes wide open
+  flood: number; // warm light spilling out of the opened window
 };
-export const createEnv = (): Env => ({ window: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0 });
+export const createEnv = (): Env => ({ world: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0 });
 export type EnvRef = { current: Env };
+
+/** What the prologue leaves for the camera rig: where to keep looking, or skip the move entirely. */
+export type Handoff = { look: [number, number, number] | null; skip: boolean };
