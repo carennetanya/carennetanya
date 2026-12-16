@@ -121,9 +121,9 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   g.restore();
   // info grid
   const gx = 33 * u, gy = 21.5 * u, gw = 62.5 * u;
-  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(gx, gy, gw, 31 * u);
+  g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(gx, gy, gw, 24.6 * u);
   g.strokeStyle = "#16111a"; g.lineWidth = 0.35 * u;
-  g.strokeRect(gx, gy, gw, 31 * u);
+  g.strokeRect(gx, gy, gw, 24.6 * u);
   const cell = (label: string, text: string, x: number, y: number, mw: number, fs = 3) => {
     g.textAlign = "left"; g.fillStyle = "#8a5a6c"; g.font = `${1.7 * u}px 'Space Mono',monospace`; g.fillText(label, x + 1.2 * u, y + 2.2 * u);
     g.fillStyle = "#16111a"; g.font = `${fs * u}px Anton,Impact,sans-serif`;
@@ -137,15 +137,14 @@ export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement
   cell("name", "Netanya Caren Hilary", gx, gy, gw);
   g.beginPath(); g.moveTo(gx, gy + 6 * u); g.lineTo(gx + gw, gy + 6 * u); g.stroke();
   cell("university & year", "3rd-Year Informatics Student · Widya Mandala Surabaya Catholic University (UKWMS)", gx, gy + 6 * u, gw);
-  g.beginPath(); g.moveTo(gx, gy + 14 * u); g.lineTo(gx + gw, gy + 14 * u); g.moveTo(gx + gw / 2, gy + 14 * u); g.lineTo(gx + gw / 2, gy + 24.2 * u); g.stroke();
+  g.beginPath(); g.moveTo(gx, gy + 14 * u); g.lineTo(gx + gw, gy + 14 * u); g.moveTo(gx + gw / 2, gy + 14 * u); g.lineTo(gx + gw / 2, gy + 24.6 * u); g.stroke();
   cell("based in", "Surabaya, Indonesia", gx, gy + 14 * u, gw / 2, 2.5);
   cell("focus", "Software & Web Development, Hardware / IoT", gx + gw / 2, gy + 14 * u, gw / 2, 2.5);
-  // email row inside the box
-  g.beginPath(); g.moveTo(gx, gy + 24.2 * u); g.lineTo(gx + gw, gy + 24.2 * u); g.stroke();
+  // email, in the same cell as "based in"
   g.textAlign = "left"; g.fillStyle = "#8a5a6c"; g.font = `${1.7 * u}px 'Space Mono',monospace`;
-  g.fillText("email", gx + 1.2 * u, gy + 26.4 * u);
-  g.fillStyle = "#e0306f"; g.font = `700 ${2.3 * u}px 'Space Mono',monospace`;
-  g.fillText("netanya.caren@gmail.com", gx + 1.2 * u, gy + 29.6 * u);
+  g.fillText("email", gx + 1.2 * u, gy + 21.2 * u);
+  g.fillStyle = "#e0306f"; g.font = `700 ${1.85 * u}px 'Space Mono',monospace`;
+  g.fillText("netanya.caren@gmail.com", gx + 1.2 * u, gy + 23.6 * u);
   // barcode
   g.fillStyle = "#16111a";
   for (let x = 0, i = 0; x < 24 * u; i++) { const bw = [0.5, 1, 0.4, 0.8][i % 4] * u; g.fillRect(4.5 * u + x, 46.5 * u, bw, 9 * u); x += bw + [0.5, 0.9, 0.3][i % 3] * u; }

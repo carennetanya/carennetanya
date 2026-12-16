@@ -66,9 +66,8 @@ function About({ active }: { active: boolean }) {
               <div className="grid">
                 <div className="c c1"><small>name</small><b>{ME.name}</b></div>
                 <div className="c c2"><small>university &amp; year</small><b>{ME.role} · Widya Mandala Surabaya Catholic University (UKWMS)</b></div>
-                <div className="c c3"><small>based in</small><b>{ME.city}</b></div>
+                <div className="c c3"><small>based in</small><b>{ME.city}</b><small className="em">email</small><span>{ME.email}</span></div>
                 <div className="c c4"><small>focus</small><b>{ME.focus}</b></div>
-                <div className="c c5"><small>email</small><span>{ME.email}</span></div>
               </div>
               </div>
               <div className="bars2" aria-hidden="true" />
