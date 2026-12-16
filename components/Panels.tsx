@@ -35,15 +35,8 @@ function About({ active }: { active: boolean }) {
         <div className="id">
           <div className="id-top">
             <div className="avatar" aria-hidden="true">
-              <svg viewBox="0 0 108 128">
-                <rect width="108" height="128" fill="#e7f3f6" />
-                <path d="M14 128c0-30 18-44 40-44s40 14 40 44z" fill="#1f3fe0" />
-                <circle cx="54" cy="56" r="26" fill="#f1c9a5" />
-                <path d="M26 62c-6-34 14-44 30-44s34 8 26 44c-6-18-18-22-28-22s-22 6-28 22z" fill="#3b2218" />
-                <circle cx="44" cy="58" r="3" fill="#14182b" />
-                <circle cx="64" cy="58" r="3" fill="#14182b" />
-                <path d="M46 70q8 7 16 0" stroke="#14182b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              </svg>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ME.photo} alt="" />
             </div>
             <div>
               <div className="eyebrow">Basic information</div>
@@ -59,7 +52,6 @@ function About({ active }: { active: boolean }) {
           <p>{ME.bio}</p>
           <div className="bars" aria-hidden="true" />
         </div>
-        <div className="sample">Sample content</div>
       </div></div>
     </section>
   );
@@ -113,8 +105,7 @@ function Skills({ active }: { active: boolean }) {
               <button key={t} aria-pressed={n === i} onClick={() => setI(n)}>{t}</button>
             ))}
           </div>
-          <div className="sample">Sample content</div>
-        </div>
+          </div>
       </div></div>
     </section>
   );
@@ -138,8 +129,7 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
             <button className="fold f-design" onClick={() => setSub("design")}><span>DESIGN<i>Posters &amp; branding</i></span></button>
             <button className="fold f-write" onClick={() => setSub("write")}><span>WRITING<i>Essays &amp; notes</i></span></button>
           </div>
-          <div className="sample">Sample content</div>
-        </div></div>
+          </div></div>
       </div>
 
       <div className={"sub" + (sub === "design" ? " on" : "")}>

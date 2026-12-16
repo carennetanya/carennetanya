@@ -20,11 +20,15 @@ const END_ELEVATION = 0.08;
 const _q = new THREE.Quaternion();
 
 const itemLook: Record<SectionKey, [number, number, number]> = {
-  about: [-0.4, 4.55, 0.2],
-  skills: [0, 3.35, 0.1],
-  work: [0, 2.1, 0.1],
-  contact: [0, 0.7, 0.1],
+  about: [1.86, 4.2, 1.65], // the ID card on the open mirror door
+  skills: [0, 3.1, 0.1],
+  work: [0.3, 1.9, 0.1],
+  contact: [0, 0.6, 0.1],
 };
+/** The door card faces away from the door at about 45 degrees; the rest face straight out. */
+/** Extra camera height so the lifted lids show what is inside. */
+const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 1.0 };
+const itemDir: Partial<Record<SectionKey, [number, number, number]>> = { about: [-0.712, 0, 0.703] };
 
 function homeOf(aspect: number) {
   const portrait = aspect < 1;
@@ -125,10 +129,12 @@ export default function CameraRig({
         c.fL.copy(c.look);
         if (focus) {
           const l = new V(...itemLook[focus]);
-          const halfWidth = aspect < 1 ? 1.15 : 1.5;
-          const d = Math.max(halfWidth / (TAN * aspect), 2.05 / TAN);
+          const card = focus === "about";
+          const halfWidth = card ? 0.6 : aspect < 1 ? 1.15 : 1.5;
+          const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.8 : 2.05) / TAN);
+          const n = itemDir[focus] ?? [0, 0, 1];
           c.tL.copy(l);
-          c.tP.set(l.x, l.y + 0.15, l.z + d);
+          c.tP.set(l.x + n[0] * d, l.y + (card ? 0 : itemLift[focus] ?? 0.15), l.z + n[2] * d);
         } else {
           c.tL.copy(home.pivot);
           c.tP.copy(c.homePos);

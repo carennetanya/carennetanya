@@ -63,7 +63,7 @@ export function dot(g: G, x: number, y: number, r: number, c: string) {
   g.fill();
 }
 
-export function paintIdCard(g: G, w: number, h: number) {
+export function paintIdCard(g: G, w: number, h: number, photo?: HTMLImageElement | null) {
   g.fillStyle = "#fbfaf6";
   g.fillRect(0, 0, w, h);
   g.strokeStyle = "#14182b";
@@ -73,29 +73,38 @@ export function paintIdCard(g: G, w: number, h: number) {
   g.fillStyle = "#14182b";
   rr(g, w / 2 - 40, 26, 80, 14, 7);
   g.fill();
+  // the photo, cropped to fill the frame
   g.fillStyle = "#e7f3f6";
   g.fillRect(40, 70, 170, 200);
+  if (photo && photo.width) {
+    const fw = 170, fh = 200, k = Math.max(fw / photo.width, fh / photo.height);
+    const sw = fw / k, sh = fh / k, sx = (photo.width - sw) / 2, sy = (photo.height - sh) * 0.3;
+    g.save(); g.beginPath(); g.rect(40, 70, fw, fh); g.clip();
+    g.drawImage(photo, sx, sy, sw, sh, 40, 70, fw, fh);
+    g.restore();
+  }
+  g.strokeStyle = "#14182b"; g.lineWidth = 4;
   g.strokeRect(40, 70, 170, 200);
-  g.fillStyle = "#1f3fe0";
-  g.beginPath();
-  g.ellipse(125, 280, 80, 60, 0, Math.PI, 0);
-  g.fill();
-  dot(g, 125, 160, 44, "#f1c9a5");
-  g.fillStyle = "#3b2218";
-  g.beginPath();
-  g.arc(125, 150, 46, Math.PI, 0);
-  g.fill();
-  dot(g, 108, 168, 5, "#14182b");
-  dot(g, 142, 168, 5, "#14182b");
   g.fillStyle = "#14182b";
-  g.font = "700 20px 'Space Mono',monospace";
-  g.fillText("BASIC", 236, 100);
-  g.fillText("INFORMATION", 236, 126);
-  g.font = "52px 'Rozha One',Georgia,serif";
-  g.fillText("ALEX", 236, 190);
-  g.fillText("RIVERA", 236, 244);
-  g.fillStyle = "#8b93a7";
-  for (let i = 0; i < 4; i++) g.fillRect(40, 330 + i * 46, i % 2 ? 300 : 390, 14);
+  g.textAlign = "left";
+  g.font = "700 17px 'Space Mono',monospace";
+  g.fillText("BASIC", 236, 90);
+  g.fillText("INFORMATION", 236, 112);
+  g.font = "40px 'Rozha One',Georgia,serif";
+  g.fillText("NETANYA", 236, 160);
+  g.fillText("CAREN", 236, 204);
+  g.fillText("HILARY", 236, 248);
+  const rows: [string, string][] = [
+    ["ROLE", "3rd-Year Informatics Student"],
+    ["BASED IN", "Surabaya, Indonesia"],
+    ["FOCUS", "Software, Web & Hardware Dev"],
+    ["STATUS", "UKWMS, Junior / Year 3"],
+  ];
+  rows.forEach(([k, v], i) => {
+    const y = 322 + i * 52;
+    g.fillStyle = "#8b93a7"; g.font = "700 12px 'Space Mono',monospace"; g.fillText(k, 40, y);
+    g.fillStyle = "#14182b"; g.font = "700 17px 'Space Mono',monospace"; g.fillText(v, 40, y + 22);
+  });
   g.fillStyle = "#14182b";
   for (let x = 40; x < 456; x += 9) g.fillRect(x, 560, 2 + (x % 3) * 2, 56);
 }
@@ -474,4 +483,75 @@ export function paintWardrobeMirror(g: G, w: number, h: number) {
   g.beginPath(); g.moveTo(x0 + 150, yb); g.lineTo(x0 + 190, yb); g.lineTo(x0 + 310, ya); g.lineTo(x0 + 270, ya); g.closePath(); g.fill();
   g.restore();
   path(); g.strokeStyle = GOLD; g.lineWidth = 9; g.stroke();
+}
+
+/* ---------------- wardrobe contents ---------------- */
+
+/** Folded cloth: soft colour with a couple of fold lines and a faint weave. */
+export function paintCloth(g: G, w: number, h: number, color: string, stripe?: string) {
+  g.fillStyle = color; g.fillRect(0, 0, w, h);
+  if (stripe) { g.fillStyle = stripe; for (let y = 10; y < h; y += 26) g.fillRect(0, y, w, 6); }
+  g.fillStyle = "rgba(0,0,0,.05)";
+  for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+  g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, h * 0.5, w, 3);
+  g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(0, h * 0.5 + 3, w, 4);
+}
+
+/** Chunky knit: vertical ribs, a cable twist down the middle and a ribbed hem along the bottom. */
+export function paintKnit(g: G, w: number, h: number, color: string, dark: string) {
+  g.fillStyle = color; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 14) { g.fillStyle = dark; g.globalAlpha = 0.28; g.fillRect(x + 8, 0, 4, h); g.globalAlpha = 1; }
+  g.strokeStyle = dark; g.globalAlpha = 0.55; g.lineWidth = 5;
+  for (const cx of [w * 0.3, w * 0.5, w * 0.7]) {
+    g.beginPath();
+    for (let y = 0; y < h * 0.8; y += 6) { const x = cx + Math.sin(y / 14) * 11; if (y === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = dark; g.globalAlpha = 0.3; g.fillRect(0, h * 0.84, w, h * 0.16); g.globalAlpha = 1;
+  g.fillStyle = "rgba(255,255,255,.18)";
+  for (let x = 0; x < w; x += 10) g.fillRect(x, h * 0.84, 3, h * 0.16);
+}
+
+export function paintWeave(g: G, w: number, h: number) {
+  g.fillStyle = "#c8a77a"; g.fillRect(0, 0, w, h);
+  const s = 16;
+  for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
+    const even = ((x / s) + (y / s)) % 2 === 0;
+    g.fillStyle = even ? "#b88f5e" : "#d7b88a";
+    g.fillRect(x + 1, y + 1, s - 2, s / 2 - 1);
+    g.fillStyle = even ? "#d7b88a" : "#b88f5e";
+    g.fillRect(x + 1, y + s / 2 + 1, s - 2, s / 2 - 1);
+  }
+}
+
+export function paintTag(g: G, w: number, h: number, text: string) {
+  g.fillStyle = "#f6efe1"; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "#14182b"; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = "#14182b"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "700 " + Math.round(h * 0.5) + "px 'Space Mono',monospace";
+  g.fillText(text, w / 2, h / 2 + 2);
+}
+
+/** The top of an envelope: flap, stamp, postmark and address lines. */
+export function paintEnvelope(g: G, w: number, h: number, v: number) {
+  const base = ["#f7f0e1", "#fbfaf6", "#dfeaf3", "#f6dfe4", "#d9b98a"][v % 5];
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  if (v % 5 === 1) {
+    for (let x = -h; x < w + h; x += 34) { g.fillStyle = x % 68 === 0 ? "#d9281f" : "#1f3fe0"; g.save(); g.beginPath(); g.rect(0, 0, w, 14); g.rect(0, h - 14, w, 14); g.clip(); g.fillRect(x, 0, 18, h); g.restore(); }
+  }
+  g.strokeStyle = "rgba(60,40,30,.35)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(w / 2, h * 0.58); g.lineTo(w, 0); g.stroke();
+  g.strokeStyle = "rgba(60,40,30,.2)";
+  g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.42, h * 0.55); g.moveTo(w, h); g.lineTo(w * 0.58, h * 0.55); g.stroke();
+  // stamp + postmark
+  g.fillStyle = "#fff"; g.fillRect(w - 78, 22, 54, 66);
+  g.strokeStyle = ["#d9281f", "#1f3fe0", "#2f7d4f", "#b5379a", "#e0902d"][v % 5]; g.lineWidth = 4; g.setLineDash([5, 4]); g.strokeRect(w - 78, 22, 54, 66); g.setLineDash([]);
+  g.fillStyle = g.strokeStyle; g.fillRect(w - 68, 34, 34, 30);
+  g.strokeStyle = "rgba(20,24,43,.45)"; g.lineWidth = 3; g.beginPath(); g.arc(w - 96, 70, 24, 0, 7); g.stroke();
+  g.fillStyle = "rgba(20,24,43,.45)";
+  for (let i = 0; i < 3; i++) g.fillRect(w - 140, 50 + i * 12, 40, 3);
+  // address lines
+  g.fillStyle = "rgba(20,24,43,.55)";
+  g.fillRect(w * 0.3, h * 0.62, w * 0.4, 6); g.fillRect(w * 0.3, h * 0.74, w * 0.32, 6); g.fillRect(w * 0.3, h * 0.86, w * 0.36, 6);
 }

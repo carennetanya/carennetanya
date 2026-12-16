@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { RoundedBox } from "@react-three/drei";
+import { ME } from "@/lib/me";
 import {
-  canvasTex, paintFolder, paintIdCard, paintPaper, paintSkillsCard, paintWardrobeDoor, paintWardrobeMirror,
+  canvasTex, paintCloth, paintEnvelope, paintIdCard, paintKnit, paintTag, paintWeave, paintWardrobeDoor, paintWardrobeMirror,
   GOLD, OAK, WOOD, WOOD_DARK, WOOD_TRIM,
 } from "@/lib/draw";
 import { DOOR_DELAY, DOOR_DURATION, type IntroState, type SectionKey } from "@/lib/types";
@@ -46,8 +48,8 @@ function faceMats(tex: THREE.Texture, base: string, face: number, ro = 0.7) {
 }
 
 /* ---------- a clickable, hoverable object ---------- */
-function Item({ k, pos, active, hover, setHover, onPick, children }: {
-  k: SectionKey; pos: V3; active: boolean; hover: SectionKey | null;
+function Item({ k, pos, rot = [0, 0, 0], active, hover, setHover, onPick, children }: {
+  k: SectionKey; pos: V3; rot?: V3; active: boolean; hover: SectionKey | null;
   setHover: (k: SectionKey | null) => void; onPick: (k: SectionKey) => void; children: React.ReactNode;
 }) {
   const g = useRef<THREE.Group>(null);
@@ -63,6 +65,7 @@ function Item({ k, pos, active, hover, setHover, onPick, children }: {
     <group
       ref={g}
       position={pos}
+      rotation={rot}
       onPointerOver={(e) => { if (!active) return; e.stopPropagation(); setHover(k); }}
       onPointerOut={() => setHover(null)}
       onClick={(e) => { if (!active) return; e.stopPropagation(); onPick(k); }}
@@ -81,7 +84,7 @@ function ClosedDoor({ x, knob }: { x: number; knob: "left" | "right" }) {
   return <Box s={[W, DOOR_H, D]} p={[x, DOOR_H / 2, 0]} m={mats} />;
 }
 
-function Door({ intro }: { intro: React.MutableRefObject<IntroState> }) {
+function Door({ intro, children }: { intro: React.MutableRefObject<IntroState>; children?: React.ReactNode }) {
   const hinge = useRef<THREE.Group>(null);
   const mats = useMemo(() => {
     const outer = canvasTex(440, 1040, (g, w, h) => paintWardrobeDoor(g, w, h, "left"));
@@ -101,91 +104,265 @@ function Door({ intro }: { intro: React.MutableRefObject<IntroState> }) {
   return (
     <group ref={hinge} position={[W / 2, 0, D / 2]}>
       <Box s={[W, DOOR_H, 0.07]} p={[-W / 2, DOOR_H / 2, 0.035]} m={mats} />
+      {children}
     </group>
   );
 }
 
 /* ---------- the four objects ---------- */
+/** A lid that swings open on a spring (with a touch of overshoot) when `open` turns true. */
+function Hinged({ open, pos, angle = 1.85, children }: { open: boolean; pos: V3; angle?: number; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  const st = useRef({ a: 0, v: 0 });
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05), q = st.current;
+    q.v += ((open ? 1 : 0) - q.a) * 90 * d;
+    q.v *= Math.exp(-d * 11);
+    q.a += q.v * d;
+    if (g.current) g.current.rotation.x = -angle * q.a;
+  });
+  return <group ref={g} position={pos}>{children}</group>;
+}
+
+const Soft = ({ s, p, r = 0, rad = 0.05, m }: { s: V3; p: V3; r?: number; rad?: number; m: THREE.Material }) => (
+  <RoundedBox args={s} radius={rad} smoothness={3} position={p} rotation={[0, r, 0]} castShadow receiveShadow material={m} />
+);
+
+/* ---- About: the student ID card, stuck to the top of the mirror on the open door ---- */
 function About3D() {
   const sway = useRef<THREE.Group>(null);
-  const mats = useMemo(
-    () => faceMats(canvasTex(496, 656, paintIdCard), "#fbfaf6", 4, 0.5),
-    [],
-  );
-  useFrame(({ clock }) => { if (sway.current) sway.current.rotation.z = Math.sin(clock.elapsedTime / 0.9) * 0.04; });
+  const tex = useMemo(() => {
+    const cv = document.createElement("canvas");
+    cv.width = 496; cv.height = 656;
+    paintIdCard(cv.getContext("2d")!, 496, 656, null);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }, []);
+  // paint it again once the photo has loaded
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = tex.image as HTMLCanvasElement;
+      paintIdCard(cv.getContext("2d")!, cv.width, cv.height, img);
+      tex.needsUpdate = true;
+    };
+    img.src = ME.photo;
+  }, [tex]);
+  const mats = useMemo(() => faceMats(tex, "#fbfaf6", 4, 0.5), [tex]);
+  useFrame(({ clock }) => { if (sway.current) sway.current.rotation.z = Math.sin(clock.elapsedTime / 1.1) * 0.015; });
   return (
     <group ref={sway}>
-      <Box s={[0.09, 0.28, 0.02]} p={[0, -0.14, 0]} c="#f2c14e" />
-      <Box s={[0.1, 0.1, 0.04]} p={[0, -0.3, 0]} c="#888888" ro={0.3} />
-      <Box s={[0.62, 0.82, 0.025]} p={[0, -0.73, 0]} m={mats} />
+      <Box s={[0.8, 1.05, 0.02]} p={[0, -0.52, 0]} m={mats} />
+      <Box s={[0.26, 0.1, 0.05]} p={[0, 0.0, 0]} c={GOLD} ro={0.25} />
+      <Box s={[0.2, 0.06, 0.03]} p={[0, -0.07, 0.012]} c="#b98a2e" ro={0.3} />
+      <Box s={[0.2, 0.07, 0.024]} p={[-0.34, -0.03, 0.002]} r={[0, 0, 0.5]} c="#f6c9d0" ro={0.8} />
+      <Box s={[0.2, 0.07, 0.024]} p={[0.34, -0.03, 0.002]} r={[0, 0, -0.5]} c="#f6c9d0" ro={0.8} />
     </group>
   );
 }
 
-function Skills3D() {
-  const vinyl = useRef<THREE.Group>(null);
-  const card = useMemo(() => faceMats(canvasTex(512, 300, paintSkillsCard), "#c6f432", 4, 0.6), []);
-  useFrame((_, dt) => { if (vinyl.current) vinyl.current.rotation.y -= dt * 1.4; });
-  return (
-    <group>
-      <Box s={[1.5, 0.16, 0.95]} p={[0, 0.08, 0]} c="#262b38" ro={0.5} />
-      <Box s={[1.5, 0.04, 0.95]} p={[0, 0.17, 0]} c="#3a4152" ro={0.4} />
-      <group ref={vinyl} position={[-0.32, 0.22, 0.02]}>
-        <Cyl r={0.32} h={0.03} p={[0, 0, 0]} c="#0d0f16" ro={0.3} />
-        <Cyl r={0.1} h={0.035} p={[0, 0.002, 0]} c="#e8504a" />
-        <Box s={[0.04, 0.036, 0.08]} p={[0.2, 0.004, 0]} c="#ffffff" />
-      </group>
-      <group position={[0.5, 0.24, -0.3]} rotation={[0, 0.55, 0]}>
-        <Box s={[0.04, 0.03, 0.6]} p={[0, 0, 0.28]} c="#cfd5e3" ro={0.3} />
-        <Cyl r={0.05} h={0.06} p={[0, 0, 0]} c="#cfd5e3" ro={0.3} />
-      </group>
-      <Cyl r={0.04} h={0.05} p={[0.62, 0.22, 0.3]} c="#8b93a7" />
-      <Cyl r={0.04} h={0.05} p={[0.62, 0.22, 0.12]} c="#8b93a7" />
-      <Box s={[0.95, 0.56, 0.03]} p={[0.38, 0.82, -0.36]} r={[-0.08, 0, -0.05]} m={card} />
-    </group>
-  );
-}
-
-function Folder({ bg, fg, text, size, p, rz, w, h, tabx }: {
-  bg: string; fg: string; text: string; size: number; p: V3; rz: number; w: number; h: number; tabx: number;
-}) {
-  const mats = useMemo(
-    () => faceMats(canvasTex(512, Math.round((512 * h) / w), (g, cw, ch) => paintFolder(g, cw, ch, bg, fg, text, size)), bg, 4, 0.55),
-    [bg, fg, text, size, w, h],
-  );
-  return (
-    <group position={[p[0], h / 2 + 0.03, p[2]]} rotation={[-0.1, 0, rz]}>
-      <Box s={[w, h, 0.045]} m={mats} />
-      <Box s={[w * 0.38, 0.1, 0.045]} p={[tabx * w, h / 2 + 0.05, 0]} c={bg} ro={0.55} />
-    </group>
-  );
-}
-function Work3D() {
-  return (
-    <group>
-      <Folder bg="#14182b" fg="#d9281f" text="VIDEO" size={88} p={[-0.5, 0, -0.2]} rz={0.16} w={0.85} h={0.82} tabx={-0.28} />
-      <Folder bg="#1f3fe0" fg="#c6f432" text="PHOTO|GRAPH" size={78} p={[0.5, 0, -0.14]} rz={-0.12} w={0.85} h={0.78} tabx={0.28} />
-      <Folder bg="#c6f432" fg="#1f3fe0" text="DESIGN" size={84} p={[0, 0, 0.18]} rz={0.04} w={1.05} h={0.7} tabx={-0.28} />
-    </group>
-  );
-}
-
-function Contact3D() {
-  const paper = useMemo(() => faceMats(canvasTex(300, 340, paintPaper), "#ffffff", 4, 0.9), []);
-  const keys = useMemo(() => {
-    const out: V3[] = [];
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 11 - r; i++) out.push([-0.5 + r * 0.05 + i * 0.1, 0.39 + r * 0.01, 0.2 - r * 0.1]);
-    return out;
+/* ---- Top shelf: neatly folded clothes ---- */
+function Clothes3D() {
+  const mats = useMemo(() => {
+    const mk = (c: string, stripe?: string) => new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => paintCloth(g, w, h, c, stripe)), roughness: 0.95 });
+    return [mk("#efe6d6"), mk("#d9a7b0"), mk("#9fb7a0"), mk("#6f8fb5", "#8aa7c9"), mk("#f6f2ea"), mk("#c46a5a"), mk("#e8d3a8"), mk("#2a3a5c"), mk("#c9b6d9")];
   }, []);
+  const big: [number, number, number, number][] = [[0, 0.17, 0.9, 0.62], [1, 0.16, 0.88, 0.6], [2, 0.17, 0.9, 0.62], [3, 0.16, 0.86, 0.6], [4, 0.17, 0.9, 0.62], [5, 0.15, 0.88, 0.6]];
+  const small: [number, number, number, number][] = [[6, 0.15, 0.7, 0.5], [7, 0.15, 0.68, 0.5], [8, 0.14, 0.7, 0.5]];
+  const stack = (list: typeof big, x: number) => {
+    let y = 0;
+    return list.map(([mi, h, w, d], i) => {
+      const el = <Soft key={i} s={[w, h, d]} p={[x + ((i * 7) % 3 - 1) * 0.012, y + h / 2, 0]} r={((i * 5) % 3 - 1) * 0.025} rad={0.045} m={mats[mi]} />;
+      y += h;
+      return el;
+    });
+  };
+  return <group>{stack(big, -0.4)}{stack(small, 0.5)}</group>;
+}
+
+/* ---- Skills: a jewelry box whose lid swings open ---- */
+function Skills3D({ open }: { open: boolean }) {
+  const velvet = useMemo(() => new THREE.MeshStandardMaterial({ color: "#7a2a3a", roughness: 0.95 }), []);
+  const rings: V3[] = [[-0.3, 0.16, 0.18], [-0.12, 0.16, 0.22], [0.08, 0.16, 0.2]];
   return (
     <group>
-      <Box s={[1.35, 0.3, 0.8]} p={[0, 0.15, 0]} c="#e9e4d6" ro={0.5} />
-      <Box s={[1.25, 0.08, 0.6]} p={[0, 0.33, 0.02]} c="#d8d2c0" ro={0.5} />
-      {keys.map((k, i) => <Cyl key={i} r={0.035} h={0.035} p={k} c="#14182b" ro={0.4} />)}
-      <Cyl r={0.07} h={1.3} p={[0, 0.42, -0.32]} rot={[0, 0, Math.PI / 2]} c="#2a2d38" />
-      <Cyl r={0.09} h={0.05} p={[-0.68, 0.42, -0.32]} rot={[0, 0, Math.PI / 2]} c="#14182b" />
-      <Cyl r={0.09} h={0.05} p={[0.68, 0.42, -0.32]} rot={[0, 0, Math.PI / 2]} c="#14182b" />
-      <Box s={[0.7, 0.56, 0.01]} p={[0, 0.72, -0.36]} r={[-0.1, 0, 0]} m={paper} />
+      {/* body: open-topped, cream lacquer with gold edges */}
+      <Box s={[1.2, 0.06, 0.8]} p={[0, 0.03, 0]} c="#f3e6d8" ro={0.35} />
+      <Box s={[1.2, 0.34, 0.05]} p={[0, 0.23, 0.375]} c="#f3e6d8" ro={0.35} />
+      <Box s={[1.2, 0.34, 0.05]} p={[0, 0.23, -0.375]} c="#f3e6d8" ro={0.35} />
+      <Box s={[0.05, 0.34, 0.8]} p={[-0.575, 0.23, 0]} c="#f3e6d8" ro={0.35} />
+      <Box s={[0.05, 0.34, 0.8]} p={[0.575, 0.23, 0]} c="#f3e6d8" ro={0.35} />
+      <Box s={[1.22, 0.025, 0.82]} p={[0, 0.41, 0]} c={GOLD} ro={0.25} />
+      <Box s={[1.22, 0.02, 0.02]} p={[0, 0.1, 0.4]} c={GOLD} ro={0.25} />
+      {[-0.52, 0.52].map((x) => <Box key={x} s={[0.1, 0.04, 0.1]} p={[x, -0.01, 0.32]} c={GOLD} ro={0.3} />)}
+      {/* velvet lining */}
+      <Box s={[1.08, 0.1, 0.7]} p={[0, 0.11, 0]} m={velvet} />
+      <mesh position={[-0.3, 0.18, 0.18]}><cylinderGeometry args={[0.075, 0.075, 0.08, 18]} /><primitive object={velvet} attach="material" /></mesh>
+      <mesh position={[0.35, 0.18, -0.12]}><boxGeometry args={[0.3, 0.07, 0.26]} /><meshStandardMaterial color="#a64a5c" roughness={0.9} /></mesh>
+      {/* jewellery: pearls, a gold chain, rings, earrings */}
+      <mesh position={[-0.28, 0.2, -0.12]} rotation={[1.45, 0, 0]} castShadow><torusGeometry args={[0.2, 0.03, 10, 28]} /><meshStandardMaterial color="#f6f1ea" roughness={0.2} metalness={0.2} /></mesh>
+      <mesh position={[0.25, 0.2, 0.15]} rotation={[1.5, 0, 0.3]} castShadow><torusGeometry args={[0.16, 0.012, 8, 36]} /><meshStandardMaterial color={GOLD} roughness={0.25} metalness={0.9} /></mesh>
+      {rings.map((p, i) => (
+        <group key={i} position={p}>
+          <mesh rotation={[0.2, 0, 0]} castShadow><torusGeometry args={[0.05, 0.014, 8, 20]} /><meshStandardMaterial color={GOLD} roughness={0.2} metalness={0.95} /></mesh>
+          <mesh position={[0, 0.06, 0]}><octahedronGeometry args={[0.026, 0]} /><meshStandardMaterial color={["#e0405a", "#4fa8ff", "#6ee0a8"][i]} roughness={0.1} metalness={0.3} /></mesh>
+        </group>
+      ))}
+      {[0.28, 0.4].map((x, i) => <mesh key={i} position={[x, 0.2, -0.12]} castShadow><sphereGeometry args={[0.028, 12, 10]} /><meshStandardMaterial color="#f6f1ea" roughness={0.15} metalness={0.3} /></mesh>)}
+      {/* lid, hinged along the back edge */}
+      <Hinged open={open} pos={[0, 0.42, -0.4]}>
+        <Box s={[1.2, 0.1, 0.8]} p={[0, 0.05, 0.4]} c="#f3e6d8" ro={0.35} />
+        <Box s={[1.0, 0.014, 0.6]} p={[0, 0.107, 0.4]} c="#e9c9cf" ro={0.4} />
+        <Box s={[1.22, 0.03, 0.03]} p={[0, 0.05, 0.8]} c={GOLD} ro={0.25} />
+        <Box s={[1.08, 0.012, 0.7]} p={[0, -0.002, 0.4]} m={velvet} />
+        <Box s={[0.14, 0.14, 0.03]} p={[0, -0.02, 0.81]} c={GOLD} ro={0.25} />
+        <mesh position={[0, 0.125, 0.4]}><sphereGeometry args={[0.04, 14, 10]} /><meshStandardMaterial color={GOLD} roughness={0.25} metalness={0.9} /></mesh>
+      </Hinged>
+    </group>
+  );
+}
+
+/* ---- Selected work: folded sweaters and an IoT storage box ---- */
+function Wire({ pts, c }: { pts: V3[]; c: string }) {
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), [pts]);
+  return <mesh castShadow><tubeGeometry args={[curve, 24, 0.011, 6, false]} /><meshStandardMaterial color={c} roughness={0.5} /></mesh>;
+}
+
+function IoTParts() {
+  const heads = useMemo(() => Array.from({ length: 10 }, (_, i) => -0.19 + i * 0.042), []);
+  return (
+    <group position={[0, 0.06, 0]}>
+      {/* ESP32-style dev board */}
+      <group position={[-0.2, 0.014, 0.06]} rotation={[0, 0.35, 0]}>
+        <Box s={[0.5, 0.024, 0.24]} c="#16202b" ro={0.5} />
+        <Box s={[0.2, 0.03, 0.16]} p={[-0.1, 0.027, 0]} c="#b9c0c8" ro={0.3} />
+        <Box s={[0.07, 0.04, 0.09]} p={[0.235, 0.03, 0]} c="#9aa3ad" ro={0.3} />
+        <Box s={[0.06, 0.006, 0.12]} p={[-0.22, 0.015, 0]} c="#c9a24a" ro={0.4} />
+        <Box s={[0.05, 0.02, 0.05]} p={[0.1, 0.022, 0.03]} c="#0a0d12" ro={0.4} />
+        {heads.map((x, i) => (
+          <group key={i}>
+            <Box s={[0.012, 0.03, 0.012]} p={[x + 0.02, 0.02, 0.11]} c="#d4a64a" ro={0.3} />
+            <Box s={[0.012, 0.03, 0.012]} p={[x + 0.02, 0.02, -0.11]} c="#d4a64a" ro={0.3} />
+          </group>
+        ))}
+        <Box s={[0.44, 0.02, 0.022]} p={[0.0, 0.012, 0.11]} c="#0a0d12" ro={0.5} />
+        <Box s={[0.44, 0.02, 0.022]} p={[0.0, 0.012, -0.11]} c="#0a0d12" ro={0.5} />
+      </group>
+      {/* HC-SR04 ultrasonic sensor */}
+      <group position={[0.22, 0.012, 0.14]} rotation={[0, -0.3, 0]}>
+        <Box s={[0.4, 0.02, 0.18]} c="#1f5fa8" ro={0.5} />
+        {[-0.1, 0.1].map((x) => (
+          <group key={x} position={[x, 0.05, 0]}>
+            <Cyl r={0.062} h={0.07} p={[0, 0, 0]} c="#c8ced6" ro={0.3} />
+            <Cyl r={0.045} h={0.005} p={[0, 0.036, 0]} c="#1b1f26" ro={0.6} />
+          </group>
+        ))}
+        <Box s={[0.1, 0.03, 0.03]} p={[0, 0.025, 0.07]} c="#c8ced6" ro={0.3} />
+        {[-0.045, -0.015, 0.015, 0.045].map((x) => <Box key={x} s={[0.012, 0.03, 0.012]} p={[x, 0.02, -0.09]} c="#d4a64a" ro={0.3} />)}
+      </group>
+      {/* PIR motion sensor */}
+      <group position={[0.2, 0.012, -0.15]} rotation={[0, 0.5, 0]}>
+        <Box s={[0.2, 0.02, 0.2]} c="#2a8a4c" ro={0.5} />
+        <mesh position={[0, 0.02, 0]}><sphereGeometry args={[0.085, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#f4f1ea" roughness={0.4} /></mesh>
+        <Cyl r={0.055} h={0.025} p={[0, 0.02, 0]} c="#cfcabd" ro={0.5} />
+      </group>
+      {/* DHT temperature sensor */}
+      <group position={[-0.02, 0.07, -0.17]}>
+        <Box s={[0.1, 0.12, 0.05]} c="#e8e8ec" ro={0.5} />
+        {[-0.03, 0, 0.03].map((x) => [0.03, 0, -0.03].map((y) => <Box key={x + "_" + y} s={[0.012, 0.012, 0.006]} p={[x, y, 0.026]} c="#2a2d35" />))}
+      </group>
+      {/* LEDs and a resistor */}
+      {([[-0.43, "#ff4b55"], [-0.37, "#ffd24a"], [-0.31, "#4bff8a"]] as [number, string][]).map(([x, c]) => (
+        <group key={x} position={[x, 0.03, -0.16]}>
+          <Cyl r={0.018} h={0.05} p={[0, 0, 0]} c={c} ro={0.2} />
+          <mesh position={[0, 0.03, 0]}><sphereGeometry args={[0.018, 10, 8]} /><meshBasicMaterial color={c} toneMapped={false} /></mesh>
+        </group>
+      ))}
+      <Cyl r={0.012} h={0.07} p={[-0.1, 0.014, -0.2]} rot={[0, 0, Math.PI / 2]} c="#d8c39a" />
+      {/* jumper wires between the parts */}
+      <Wire pts={[[-0.05, 0.05, 0.1], [0.05, 0.12, 0.16], [0.15, 0.1, 0.18], [0.2, 0.04, 0.16]]} c="#e8504a" />
+      <Wire pts={[[-0.03, 0.05, 0.03], [0.08, 0.14, 0.08], [0.16, 0.09, 0.14], [0.22, 0.04, 0.17]]} c="#1b1f26" />
+      <Wire pts={[[-0.06, 0.05, -0.03], [0.04, 0.13, -0.08], [0.14, 0.1, -0.14], [0.2, 0.04, -0.15]]} c="#f2c14e" />
+      <Wire pts={[[-0.08, 0.05, 0.12], [-0.02, 0.1, 0.2], [0.1, 0.08, 0.22], [0.17, 0.04, 0.2]]} c="#3fbf6a" />
+      <Wire pts={[[-0.1, 0.05, -0.06], [-0.1, 0.12, -0.14], [-0.04, 0.1, -0.18], [-0.02, 0.06, -0.17]]} c="#3a7bd5" />
+      <Wire pts={[[-0.4, 0.04, -0.14], [-0.3, 0.11, -0.05], [-0.22, 0.09, 0.0], [-0.18, 0.04, 0.02]]} c="#e0902d" />
+    </group>
+  );
+}
+
+function Work3D({ open }: { open: boolean }) {
+  const knit = useMemo(() => {
+    const mk = (c: string, d: string) => new THREE.MeshStandardMaterial({ map: canvasTex(192, 144, (g, w, h) => paintKnit(g, w, h, c, d)), roughness: 1 });
+    return [mk("#efe3cf", "#bba98a"), mk("#d9a441", "#8f6a1c"), mk("#8fae93", "#52755a"), mk("#a8433f", "#5e1f1d")];
+  }, []);
+  const weave = useMemo(() => {
+    const t = canvasTex(256, 256, paintWeave);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
+  }, []);
+  const tag = useMemo(() => new THREE.MeshStandardMaterial({ map: canvasTex(240, 96, (g, w, h) => paintTag(g, w, h, "IoT")), roughness: 0.7 }), []);
+  const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2b1f17", roughness: 0.9 }), []);
+  let y = 0;
+  const sweaters = [0, 1, 2, 3].map((i) => {
+    const h = 0.2, el = <Soft key={i} s={[0.9, h, 0.7]} p={[((i * 5) % 3 - 1) * 0.02, y + h / 2, 0]} r={((i * 3) % 3 - 1) * 0.04} rad={0.07} m={knit[i]} />;
+    y += h;
+    return el;
+  });
+  return (
+    <group>
+      <group position={[-0.5, 0, 0.02]}>{sweaters}</group>
+      <group position={[0.5, 0, 0.03]}>
+        {/* woven box, open at the top so the parts inside show once the lid is up */}
+        <Box s={[0.94, 0.05, 0.74]} p={[0, 0.025, 0]} m={weave} />
+        <Box s={[0.94, 0.4, 0.04]} p={[0, 0.2, 0.35]} m={weave} />
+        <Box s={[0.94, 0.4, 0.04]} p={[0, 0.2, -0.35]} m={weave} />
+        <Box s={[0.04, 0.4, 0.74]} p={[-0.45, 0.2, 0]} m={weave} />
+        <Box s={[0.04, 0.4, 0.74]} p={[0.45, 0.2, 0]} m={weave} />
+        <Box s={[0.96, 0.03, 0.76]} p={[0, 0.4, 0]} m={dark} />
+        <Box s={[0.46, 0.17, 0.012]} p={[0, 0.2, 0.376]} m={tag} />
+        <IoTParts />
+        <Hinged open={open} pos={[0, 0.415, -0.37]}>
+          <Box s={[0.98, 0.09, 0.76]} p={[0, 0.045, 0.37]} c="#b98a5a" ro={0.55} />
+          <Box s={[0.98, 0.03, 0.03]} p={[0, 0.045, 0.75]} m={dark} />
+          <Box s={[0.84, 0.012, 0.62]} p={[0, 0.095, 0.37]} c="#caa070" ro={0.5} />
+          <mesh position={[0, 0.12, 0.37]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.05, 0.012, 8, 18, Math.PI]} /><meshStandardMaterial color="#8a6a48" roughness={0.6} /></mesh>
+        </Hinged>
+      </group>
+    </group>
+  );
+}
+
+/* ---- Contact: piles of letters and envelopes ---- */
+function Contact3D() {
+  const env = useMemo(() => [0, 1, 2, 3, 4].map((v) => {
+    const t = canvasTex(320, 220, (g, w, h) => paintEnvelope(g, w, h, v));
+    return [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial(i === 2 ? { map: t, roughness: 0.85 } : { color: ["#f7f0e1", "#fbfaf6", "#dfeaf3", "#f6dfe4", "#d9b98a"][v], roughness: 0.85 }));
+  }), []);
+  const paper = useMemo(() => new THREE.MeshStandardMaterial({ color: "#fbf7ee", roughness: 0.95 }), []);
+  const twine = useMemo(() => new THREE.MeshStandardMaterial({ color: "#c9a56a", roughness: 0.9 }), []);
+  const pile = (n: number, x: number, z: number, seed: number) => {
+    const els: React.ReactNode[] = [];
+    for (let i = 0; i < n; i++) {
+      const r = (((i * 37 + seed * 11) % 21) - 10) / 10;
+      els.push(<Box key={i} s={[0.7, 0.016, 0.5]} p={[x + r * 0.03, 0.008 + i * 0.0165, z + (((i * 13 + seed) % 7) - 3) * 0.008]} r={[0, r * 0.22, 0]} m={env[(i + seed) % 5]} />);
+    }
+    return els;
+  };
+  return (
+    <group>
+      {pile(9, -0.52, 0.0, 1)}
+      {/* second pile: letters under envelopes, tied with twine and a wax seal */}
+      {[0, 1, 2, 3, 4].map((i) => <Box key={i} s={[0.6, 0.012, 0.74]} p={[0.42 + (i % 2) * 0.02, 0.006 + i * 0.013, -0.02]} r={[0, ((i * 29) % 11 - 5) * 0.02, 0]} m={paper} />)}
+      {pile(6, 0.42, -0.02, 3).map((e, i) => <group key={i} position={[0, 0.065, 0]}>{e}</group>)}
+      <Box s={[0.035, 0.2, 0.8]} p={[0.42, 0.115, -0.02]} m={twine} />
+      <Box s={[0.74, 0.2, 0.03]} p={[0.42, 0.115, -0.02]} m={twine} />
+      <Cyl r={0.05} h={0.02} p={[0.42, 0.225, -0.02]} c="#b3202c" ro={0.35} />
+      {/* a few loose envelopes fanned in front */}
+      <Box s={[0.62, 0.014, 0.44]} p={[-0.08, 0.007, 0.36]} r={[0, 0.35, 0]} m={env[2]} />
+      <Box s={[0.62, 0.014, 0.44]} p={[0.02, 0.021, 0.38]} r={[0, 0.05, 0]} m={env[3]} />
+      <Box s={[0.62, 0.014, 0.44]} p={[0.1, 0.035, 0.36]} r={[0, -0.28, 0]} m={env[1]} />
     </group>
   );
 }
@@ -193,21 +370,12 @@ function Contact3D() {
 /* ---------- the whole wardrobe ---------- */
 const X0 = -3.3, X1 = 5.5, TW = X1 - X0, CX = (X0 + X1) / 2;
 
-export default function Wardrobe({ intro, active, hover, setHover, onPick }: {
+export default function Wardrobe({ intro, active, hover, setHover, onPick, lids }: {
   intro: React.MutableRefObject<IntroState>; active: boolean; hover: SectionKey | null;
   setHover: (k: SectionKey | null) => void; onPick: (k: SectionKey) => void;
+  lids: { skills: boolean; work: boolean };
 }) {
   const shared = { active, hover, setHover, onPick };
-  const books: [number, number, string][] = [
-    [0.14, 0.78, "#f2c14e"], [0.12, 0.62, "#e8504a"], [0.17, 0.86, "#f7f3ea"],
-    [0.12, 0.7, "#27b5c9"], [0.15, 0.8, "#c6f432"], [0.13, 0.58, "#1f3fe0"],
-  ];
-  let bx = 0.12;
-  const bookEls = books.map(([w, h, c], i) => {
-    const x = bx + w / 2;
-    bx += w + 0.015;
-    return <Box key={i} s={[w, h, 0.6]} p={[x, 4.04 + h / 2, -0.15]} c={c} ro={0.8} />;
-  });
 
   return (
     <group>
@@ -237,8 +405,11 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick }: {
         <boxGeometry args={[W - 0.3, 0.03, 0.06]} />
         <meshBasicMaterial color="#fff1cf" />
       </mesh>
-      {bookEls}
-      <Door intro={intro} />
+
+      {/* the door that opens; the student ID card is stuck to the top of its mirror */}
+      <Door intro={intro}>
+        <Item k="about" pos={[-W / 2, 4.74, -0.02]} rot={[0, Math.PI, 0]} {...shared}><About3D /></Item>
+      </Door>
 
       {/* frieze, crown molding, cap and end stiles */}
       <Box s={[TW + 0.3, 0.2, D + 0.12]} p={[CX, H - 0.1, 0.02]} c={WOOD} ro={0.55} />
@@ -248,10 +419,10 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick }: {
       <Box s={[0.22, H, D + 0.12]} p={[X0 - 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
       <Box s={[0.22, H, D + 0.12]} p={[X1 + 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
 
-      <Item k="about" pos={[-0.45, 5.3, 0.15]} {...shared}><About3D /></Item>
-      <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D /></Item>
-      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D /></Item>
-      <Item k="contact" pos={[0, 0.44, 0.05]} {...shared}><Contact3D /></Item>
+      <group position={[0, 4.04, 0.05]}><Clothes3D /></group>
+      <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D open={lids.skills} /></Item>
+      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D open={lids.work} /></Item>
+      <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>
     </group>
   );
 }

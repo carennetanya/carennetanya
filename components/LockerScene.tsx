@@ -16,10 +16,10 @@ import { SECTIONS, createEnv, type Env, type Handoff, type IntroState, type Sect
 const WINDOW_X = 9.6;
 
 const LABELS: Record<SectionKey, { at: [number, number, number]; text: string }> = {
-  about: { at: [-0.4, 3.9, 0.9], text: "About" },
+  about: { at: [1.7, 3.5, 2.0], text: "About" },
   skills: { at: [0.02, 2.6, 0.8], text: "Skills" },
   work: { at: [0, 1.32, 0.9], text: "Selected work" },
-  contact: { at: [0.55, 0.82, 0.9], text: "Contact" },
+  contact: { at: [0.55, 0.85, 0.9], text: "Contact" },
 };
 
 /** Canvas textures use the display fonts, so wait for them (bounded) before painting. */
@@ -123,6 +123,21 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, s
   const [hover, setHover] = useState<SectionKey | null>(null);
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
+  // jewelry box and storage box lids: swing open first, then the panel opens
+  const [lidK, setLidK] = useState<SectionKey | null>(null);
+  const lidTimer = useRef<number>(0);
+  useEffect(() => { if (focus === null) setLidK(null); }, [focus]);
+  useEffect(() => () => window.clearTimeout(lidTimer.current), []);
+  const pick = (k: SectionKey) => {
+    if ((k === "skills" || k === "work") && focus === null) {
+      if (lidTimer.current) return;
+      setLidK(k);
+      lidTimer.current = window.setTimeout(() => { lidTimer.current = 0; onPick(k); }, 950);
+    } else {
+      onPick(k);
+    }
+  };
+  const lids = { skills: lidK === "skills" || focus === "skills", work: lidK === "work" || focus === "work" };
 
   return (
     <div id="scene" aria-label="3D open wardrobe. Use the labels or the menu to open each section.">
@@ -148,7 +163,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, s
             <City env={env} />
             <Christmas env={env} />
             <Prologue env={env} handoff={handoff} ready={fontsReady} skip={skip} onPhase={onPhase} />
-            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={onPick} />
+            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (
               <Html key={k} position={LABELS[k].at} center zIndexRange={[10, 0]}>
@@ -156,7 +171,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, s
                   className={"lab" + (hover === k ? " hov" : "")}
                   style={{ opacity: active ? 1 : 0, pointerEvents: active ? "auto" : "none" }}
                   tabIndex={active ? 0 : -1}
-                  onClick={() => onPick(k)}
+                  onClick={() => pick(k)}
                   onMouseEnter={() => setHover(k)}
                   onMouseLeave={() => setHover(null)}
                 >
