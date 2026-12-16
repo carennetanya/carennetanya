@@ -53,20 +53,50 @@ function Snow({ on }: { on: boolean }) {
   return <canvas ref={ref} className="snow" aria-hidden />;
 }
 
+/** A working clock: the hands show the real local time and the second hand sweeps while the mode is on. */
+function ClockIcon({ now, on }: { now: Date; on: boolean }) {
+  const sec = now.getSeconds(), min = now.getMinutes() + sec / 60, hr = (now.getHours() % 12) + min / 60;
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+      <circle cx="12" cy="12" r="9.6" />
+      <path d="M12 3.6v1.3M20.4 12h-1.3M12 20.4v-1.3M3.6 12h1.3" strokeWidth="1.4" />
+      <line x1="12" y1="12" x2="12" y2="7.4" transform={`rotate(${hr * 30} 12 12)`} />
+      <line x1="12" y1="12" x2="12" y2="5.2" transform={`rotate(${min * 6} 12 12)`} strokeWidth="1.4" />
+      {on && <line className="sechand" x1="12" y1="13.4" x2="12" y2="4.6" transform={`rotate(${sec * 6} 12 12)`} strokeWidth="1" />}
+      <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** A little Christmas tree whose lights twinkle while the mode is on. */
+function TreeIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+      <path d="M12 3.2l1.1 2.2 2.4.3-1.8 1.6.5 2.4L12 8.5l-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="currentColor" strokeWidth="0.6" />
+      <path d="M12 8.6l-4 5.2h2.4L6.6 18h10.8l-3.8-4.2H16z" />
+      <path d="M12 18v3" />
+      <circle className={on ? "tw t1" : "tw"} cx="10.2" cy="14.8" r="0.9" fill="currentColor" stroke="none" />
+      <circle className={on ? "tw t2" : "tw"} cx="13.8" cy="12.4" r="0.9" fill="currentColor" stroke="none" />
+      <circle className={on ? "tw t3" : "tw"} cx="14" cy="16.3" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export default function Modes({ show, realTime, setRealTime, xmas, setXmas, sun }: {
   show: boolean; realTime: boolean; setRealTime: (v: boolean) => void;
   xmas: boolean; setXmas: (v: boolean) => void; sun: number;
 }) {
-  const [clock, setClock] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
   const [paused, setPaused] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
-    const tick = () => { const d = new Date(); setClock(`${pad(d.getHours())}:${pad(d.getMinutes())}`); };
+    const tick = () => setNow(new Date());
     tick();
-    const id = window.setInterval(tick, 15000);
+    const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, []);
+  const clock = now ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : "";
 
   const send = (func: string) =>
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
@@ -77,15 +107,16 @@ export default function Modes({ show, realTime, setRealTime, xmas, setXmas, sun 
   return (
     <>
       <div className={"modes" + (show ? "" : " hide")}>
-        <button className={"mode" + (realTime ? " on" : "")} aria-pressed={realTime} onClick={() => setRealTime(!realTime)}
-          title="Match the sky and the room's lights to your local time">
-          <i className="dot" />Real time
-          <span className="sub">{clock}{realTime ? ` · ${phase}` : ""}</span>
+        <button className={"mode" + (realTime ? " on" : "")} aria-pressed={realTime}
+          aria-label="Real time mode" title={`Real time${clock ? ` · ${clock}` : ""}${realTime ? ` · ${phase}` : ""} - match the sky and lights to your local time`}
+          onClick={() => setRealTime(!realTime)}>
+          <ClockIcon now={now ?? new Date(0)} on={realTime} />
         </button>
         {/* the click that turns this on is also what lets the browser start the music */}
         <button className={"mode xmas" + (xmas ? " on" : "")} aria-pressed={xmas}
+          aria-label="Christmas mode" title="Christmas mode - decorations, snow and The Christmas Song"
           onClick={() => { setPaused(false); setXmas(!xmas); }}>
-          <i className="dot" />Christmas
+          <TreeIcon on={xmas} />
         </button>
       </div>
 

@@ -173,3 +173,14 @@ body.modal .modes{opacity:0;pointer-events:none}
 .pbar button{flex:none;width:26px;height:26px;border-radius:50%;border:0;background:#fff;color:#111;font-size:9px;display:grid;place-items:center}
 @keyframes playerIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (max-width:1000px){nav{top:46px}.modes{flex-direction:row;top:12px;left:12px}.player{width:180px;bottom:44px}}
+
+/* icon buttons */
+.mode{width:42px;height:42px;padding:0;justify-content:center;border-radius:50%}
+.mode svg{display:block;overflow:visible}
+.mode.on .sechand{stroke:#7dffb0}
+.mode .tw{opacity:.55}
+.mode .tw.t1{animation:twk 1.2s ease-in-out infinite}
+.mode .tw.t2{animation:twk 1.2s ease-in-out .4s infinite}
+.mode .tw.t3{animation:twk 1.2s ease-in-out .8s infinite}
+@keyframes twk{0%,100%{opacity:.25}50%{opacity:1;filter:drop-shadow(0 0 3px #fff)}}
+@media (max-width:1000px){.modes{top:10px;left:10px}}
