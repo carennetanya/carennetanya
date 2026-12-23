@@ -257,8 +257,8 @@ body.modal .modes{opacity:0;pointer-events:none}
 @keyframes jellyOut{0%{transform:scale(1,1);opacity:1}30%{transform:scale(1.18,.84)}100%{transform:scale(0,0) translateY(-.4em);opacity:0}}
 @media (prefers-reduced-motion:reduce){.introtxt .l,.introtxt p.out .l{animation:none}}
 .songframe{position:fixed;right:0;bottom:0;width:200px;height:113px;border:0;opacity:.01;pointer-events:none;z-index:-1}
-.nowplaying{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;min-width:min(86vw,330px);max-width:92vw;padding:13px 20px 11px;border-radius:18px;text-align:center;color:#ffe9e4;font-family:"Fredoka","Nunito",system-ui,sans-serif;background:linear-gradient(180deg,rgba(14,36,26,.82),rgba(8,20,15,.86));backdrop-filter:blur(8px);border:2px solid #e8434b;box-shadow:0 0 18px rgba(232,67,75,.55),inset 0 0 18px rgba(232,67,75,.18);animation:npIn .7s cubic-bezier(.2,.9,.3,1.2) both;transition:opacity .4s,filter .4s}
-.nowplaying.off{opacity:.6;filter:saturate(.6)}
+.nowplaying{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:40;min-width:min(86vw,330px);max-width:92vw;padding:13px 20px 11px;border-radius:18px;text-align:center;color:#ffe9e4;font-family:"Fredoka","Nunito",system-ui,sans-serif;background:linear-gradient(180deg,rgba(14,36,26,.82),rgba(8,20,15,.86));backdrop-filter:blur(8px);border:2px solid #e8434b;box-shadow:0 0 18px rgba(232,67,75,.55),inset 0 0 18px rgba(232,67,75,.18);animation:npIn .7s cubic-bezier(.2,.9,.3,1.2) both,npOut .7s ease-in 5.7s forwards}
+@keyframes npOut{to{opacity:0;transform:translate(-50%,-14px) scale(.94)}}
 .np-top{display:flex;align-items:center;justify-content:center;gap:8px;color:#ff6a70;text-shadow:0 0 10px rgba(255,90,100,.8);font-size:18px;letter-spacing:.04em}
 .np-top b{font-weight:600}
 .np-song{margin-top:3px;font-size:13.5px;color:#f7d98a;text-shadow:0 0 8px rgba(247,200,90,.45);font-weight:500}
@@ -267,21 +267,36 @@ body.modal .modes{opacity:0;pointer-events:none}
 @keyframes npTw{0%{opacity:.55}100%{opacity:1}}
 @keyframes npIn{0%{opacity:0;transform:translate(-50%,-18px) scale(.85)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media (max-width:1000px){.nowplaying{top:96px;padding:10px 16px 9px}.np-top{font-size:16px}.np-song{font-size:12px}}
-.eq{all:unset;box-sizing:border-box;position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:260;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:rgba(20,24,43,.55);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);transition:background .2s,transform .2s}
-.eq:hover{background:rgba(20,24,43,.78);transform:scale(1.06)}
-.eq:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.eq .bars{display:flex;align-items:flex-end;gap:3.5px;height:18px}
-.eq .bars i{display:block;width:3.5px;height:100%;border-radius:2px;background:currentColor;transform-origin:50% 100%;transform:scaleY(.22)}
-.eq.on .bars i{animation:eqBar .9s ease-in-out infinite alternate}
-.eq.on .bars i:nth-child(1){animation-duration:.75s}
-.eq.on .bars i:nth-child(2){animation-duration:1.05s;animation-delay:-.4s}
-.eq.on .bars i:nth-child(3){animation-duration:.85s;animation-delay:-.2s}
-.eq.muted .bars{opacity:.55}
+.eq{all:unset;box-sizing:border-box;position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:260;width:58px;height:50px;display:grid;place-items:center;cursor:pointer;color:#fff;transition:transform .2s,opacity .3s}
+.eq:hover{transform:scale(1.1)}
+.eq:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:10px}
+.eq .eqb{display:flex;align-items:flex-end;gap:1px;height:34px}
+/* each bar is a candy-cane stick with a string of fairy lights wound around it */
+.eq .eqb i{position:relative;display:block;width:13px;height:100%;clip-path:inset(var(--t,40%) 0 0 0)}
+.eq .eqb i:nth-child(1){--t:54%}.eq .eqb i:nth-child(2){--t:22%}.eq .eqb i:nth-child(3){--t:4%}.eq .eqb i:nth-child(4){--t:40%}
+.eq .eqb b{position:absolute;left:4.2px;right:4.2px;top:0;bottom:0;border-radius:3px;background:repeating-linear-gradient(-45deg,#fff 0 2.5px,#e63946 2.5px 5px);box-shadow:0 0 4px 1px rgba(255,70,80,.9)}
+/* the fairy lights wound round the stick are a tiled background, so they are cut off cleanly at the bar's height */
+.eq .eqb i::before{content:"";position:absolute;inset:0;background:
+radial-gradient(circle at 3px 13px,#ff5a5a 0 2.1px,rgba(255,90,90,.35) 2.6px,transparent 3.6px),
+radial-gradient(circle at 3px 5px,#5affa0 0 2.1px,rgba(90,255,160,.35) 2.6px,transparent 3.6px),
+radial-gradient(circle at 10px 9px,#ffd24a 0 2.1px,rgba(255,210,74,.35) 2.6px,transparent 3.6px),
+radial-gradient(circle at 10px 1px,#7ab8ff 0 2.1px,rgba(122,184,255,.35) 2.6px,transparent 3.6px);
+background-size:13px 16px;background-repeat:repeat-y;background-position:0 100%}
+.eq.on .eqb i:nth-child(1){animation:eqA .8s ease-in-out infinite alternate}
+.eq.on .eqb i:nth-child(2){animation:eqB 1.1s ease-in-out infinite alternate -.3s}
+.eq.on .eqb i:nth-child(3){animation:eqC .9s ease-in-out infinite alternate -.6s}
+.eq.on .eqb i:nth-child(4){animation:eqA 1.2s ease-in-out infinite alternate -.15s}
+.eq.on .eqb i::before{animation:eqTw .8s ease-in-out infinite alternate}
+.eq.on .eqb i:nth-child(2)::before{animation-delay:-.25s}.eq.on .eqb i:nth-child(3)::before{animation-delay:-.5s}.eq.on .eqb i:nth-child(4)::before{animation-delay:-.7s}
+@keyframes eqA{0%{clip-path:inset(78% 0 0 0)}100%{clip-path:inset(20% 0 0 0)}}
+@keyframes eqB{0%{clip-path:inset(60% 0 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes eqC{0%{clip-path:inset(72% 0 0 0)}100%{clip-path:inset(8% 0 0 0)}}
+@keyframes eqTw{0%{opacity:.4}100%{opacity:1;filter:brightness(1.4)}}
+.eq.muted .eqb{opacity:.4;filter:saturate(.5)}
+.eq.muted .eqb i{--t:80%}
 .eq.wait{animation:eqHint 1.8s ease-in-out infinite}
-.eq.wait .bars i:nth-child(1){transform:scaleY(.5)}.eq.wait .bars i:nth-child(2){transform:scaleY(.9)}.eq.wait .bars i:nth-child(3){transform:scaleY(.65)}
-@keyframes eqBar{0%{transform:scaleY(.18)}100%{transform:scaleY(1)}}
-@keyframes eqHint{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 8px rgba(255,255,255,0)}}
-@media (prefers-reduced-motion:reduce){.eq.on .bars i{animation:none;transform:scaleY(.7)}}
+@keyframes eqHint{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.eq.on .eqb i,.eq.on .eqb i::before{animation:none}}
 .introbtn.snd.hint{animation:sndHint 1.8s ease-in-out infinite}
 @keyframes sndHint{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 7px rgba(255,255,255,0)}}
 .introbtn:hover{background:rgba(20,24,43,.72)}

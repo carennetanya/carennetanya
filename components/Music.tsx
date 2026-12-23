@@ -13,10 +13,10 @@ const SONG_SRC =
  * green in the intro (the click that enabled sound, or Skip, is what lets the browser play it).
  * If the browser still blocks it, the first tap anywhere on the page starts it.
  */
-export default function Music({ on }: { on: boolean }) {
+export default function Music({ on, ready }: { on: boolean; ready: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [showNp, setShowNp] = useState(false);
   const playing = useRef(false);
 
   const send = (func: string) =>
@@ -25,10 +25,18 @@ export default function Music({ on }: { on: boolean }) {
   // the bottom-right equalizer mutes the song too
   useEffect(() => {
     if (!on) return;
-    const apply = () => { setMuted(isMuted()); send(isMuted() ? "mute" : "unMute"); };
+    const apply = () => send(isMuted() ? "mute" : "unMute");
     window.addEventListener(SOUND_EVT, apply);
     return () => window.removeEventListener(SOUND_EVT, apply);
   }, [on]);
+
+  // the banner shows for a few seconds once the room is on screen, then fades away
+  useEffect(() => {
+    if (!on || !ready) return;
+    setShowNp(true);
+    const t = window.setTimeout(() => setShowNp(false), 6400);
+    return () => window.clearTimeout(t);
+  }, [on, ready]);
 
   useEffect(() => {
     if (!on) return;
@@ -58,7 +66,6 @@ export default function Music({ on }: { on: boolean }) {
   }, [on]);
 
   if (!on) return null;
-  const label = muted ? "MUTED" : paused ? "PAUSED" : "NOW PLAYING...";
   return (
     <>
       {/* the video itself stays out of sight: only the sound is wanted */}
@@ -73,16 +80,16 @@ export default function Music({ on }: { on: boolean }) {
         aria-hidden="true"
         onLoad={() => { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); if (isMuted()) send("mute"); }}
       />
-      <div className={"nowplaying" + (muted || paused ? " off" : "")} role="status">
+      {showNp && <div className="nowplaying" role="status">
         <span className="np-lights" aria-hidden="true" />
         <div className="np-top">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 15v-3a8 8 0 0116 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" fill="currentColor" /><rect x="17" y="14" width="4" height="6" rx="1.5" fill="currentColor" />
           </svg>
-          <b>{label}</b>
+          <b>NOW PLAYING...</b>
         </div>
         <div className="np-song">The Christmas Song <i>(Camila Cabello &amp; Shawn Mendes)</i></div>
-      </div>
+      </div>}
     </>
   );
 }

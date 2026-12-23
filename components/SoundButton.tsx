@@ -31,7 +31,13 @@ export default function SoundButton() {
     <button className={"eq " + state} onClick={toggle}
       aria-label={state === "on" ? "Mute sound" : state === "muted" ? "Unmute sound" : "Turn sound on"}
       title={state === "on" ? "Mute" : state === "muted" ? "Unmute" : "Sound"}>
-      <span className="bars" aria-hidden="true"><i /><i /><i /></span>
+      <span className="eqb" aria-hidden="true">
+        {[0, 1, 2, 3].map((b) => (
+          <i key={b} style={{ ["--b" as string]: b }}>
+            <b />
+          </i>
+        ))}
+      </span>
     </button>
   );
 }
