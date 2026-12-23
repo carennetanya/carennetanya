@@ -13,15 +13,15 @@ import { useMemo, useRef } from "react";
  */
 
 // ---------------------------------------------------------------- timeline (seconds)
-export const T_DESC0 = 2.6; // the camera starts tilting down and sinking
-export const T_DESC1 = 12.8; // it reaches the traffic light
-const T_PUSH1 = 17.6; // end of the slow push-in on the green lens
-export const T_YELLOW = 14.0;
-export const T_GREEN = 15.5;
-export const T_C0 = 16.0; // the ornament "C" is built
-const T_C1 = 18.0;
-export const T_FLASH0 = 18.2; // the green glow takes over the screen
-export const INTRO_LEN = 20.2;
+export const T_DESC0 = 11.6; // the words in the clouds are done; now the camera tilts down and sinks
+export const T_DESC1 = 20.6; // it reaches the traffic light
+const T_PUSH1 = 25.4; // end of the slow push-in on the green lens
+export const T_YELLOW = 21.8;
+export const T_GREEN = 23.3;
+export const T_C0 = 23.8; // the ornament "C" is built
+const T_C1 = 25.8;
+export const T_FLASH0 = 26.0; // the green glow takes over the screen
+export const INTRO_LEN = 28.0;
 
 const FOG_COLOR = "#0b1a40";
 const FOG_D = 0.0034;

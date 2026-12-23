@@ -8,23 +8,23 @@ import { sfx, unlockSound, setMuted, type Engine } from "@/lib/sfx";
 const IntroWorld = dynamic(() => import("./IntroWorld"), { ssr: false });
 
 // moments of the intro (seconds), kept in step with IntroWorld
-const T_GREEN = 15.5;
+const T_GREEN = 23.3;
 const CUES: { t: number; run: (e: Engine) => void }[] = [
-  { t: 2.6, run: (e) => e.whoosh(10) }, // the descent
-  { t: 11.3, run: (e) => e.red() }, // the red lamp
-  { t: 14.0, run: (e) => e.yellow() },
+  { t: 11.6, run: (e) => e.whoosh(9) }, // the descent
+  { t: 19.1, run: (e) => e.red() }, // the red lamp
+  { t: 21.8, run: (e) => e.yellow() },
   { t: T_GREEN, run: (e) => { e.green(); e.stopAmbient(3); } }, // green: the song takes over
-  ...Array.from({ length: 8 }, (_, i) => ({ t: 16 + (1.6 * i) / 7, run: (e: Engine) => e.bauble(i) })), // ornaments on the C
-  { t: 17.7, run: (e) => e.finale() },
-  { t: 18.2, run: (e) => e.shimmer() }, // the closing flash
+  ...Array.from({ length: 8 }, (_, i) => ({ t: 23.8 + (1.6 * i) / 7, run: (e: Engine) => e.bauble(i) })), // ornaments on the C
+  { t: 25.5, run: (e) => e.finale() },
+  { t: 26.0, run: (e) => e.shimmer() }, // the closing flash
 ];
 
 // the words floating in the clouds: [start, end, text]; each letter pops in with a jelly bounce
 const MSGS: [number, number, string][] = [
-  [0.9, 3.4, "hi there!"],
-  [3.8, 6.3, "I'm Caren"],
-  [6.7, 9.2, "come take a look around"],
-  [9.6, 11.6, "and enjoy my projects"],
+  [0.9, 3.2, "hi there!"],
+  [3.5, 5.8, "I'm Caren"],
+  [6.1, 8.6, "come take a look around"],
+  [8.9, 11.4, "and enjoy my projects"],
 ];
 const OUT = 0.5; // seconds a message spends popping away before the next one
 
