@@ -18,23 +18,39 @@ export default function Music({ on, ready }: { on: boolean; ready: boolean }) {
   const [paused, setPaused] = useState(false);
   const [showNp, setShowNp] = useState(false);
   const playing = useRef(false);
+  const vol = useRef(100);
 
-  const send = (func: string) =>
-    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+  const send = (func: string, args: unknown[] = []) =>
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
 
   // the bottom-right equalizer mutes the song too
   useEffect(() => {
     if (!on) return;
-    const apply = () => send(isMuted() ? "mute" : "unMute");
+    let fade = 0;
+    const ramp = (to: number, done?: () => void) => {
+      window.clearInterval(fade);
+      let step = 0;
+      const from = vol.current;
+      fade = window.setInterval(() => {
+        step++;
+        vol.current = Math.round(from + ((to - from) * step) / 10);
+        send("setVolume", [vol.current]);
+        if (step >= 10) { window.clearInterval(fade); done?.(); }
+      }, 50);
+    };
+    const apply = () => {
+      if (isMuted()) ramp(0, () => send("mute"));
+      else { send("unMute"); ramp(100); }
+    };
     window.addEventListener(SOUND_EVT, apply);
-    return () => window.removeEventListener(SOUND_EVT, apply);
+    return () => { window.clearInterval(fade); window.removeEventListener(SOUND_EVT, apply); };
   }, [on]);
 
   // the banner shows for a few seconds once the room is on screen, then fades away
   useEffect(() => {
     if (!on || !ready) return;
     setShowNp(true);
-    const t = window.setTimeout(() => setShowNp(false), 6400);
+    const t = window.setTimeout(() => setShowNp(false), 7000);
     return () => window.clearTimeout(t);
   }, [on, ready]);
 
