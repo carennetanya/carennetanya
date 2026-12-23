@@ -19,6 +19,15 @@ const CUES: { t: number; run: (e: Engine) => void }[] = [
   { t: 18.2, run: (e) => e.shimmer() }, // the closing flash
 ];
 
+// the words floating in the clouds: [start, end, text]; each letter pops in with a jelly bounce
+const MSGS: [number, number, string][] = [
+  [0.9, 3.4, "hi there!"],
+  [3.8, 6.3, "I'm Caren"],
+  [6.7, 9.2, "come take a look around"],
+  [9.6, 11.6, "and enjoy my projects"],
+];
+const OUT = 0.5; // seconds a message spends popping away before the next one
+
 const SoundIcon = ({ state }: { state: "idle" | "on" | "muted" }) => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none" />
@@ -38,6 +47,7 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
   const [gone, setGone] = useState(false);
   const [skipped, setSkipped] = useState<boolean | null>(null);
   const [fixedT, setFixedT] = useState<number | null>(null);
+  const [msg, setMsg] = useState(-1); // 2 * index (showing) or 2 * index + 1 (leaving), -1 = none
   const [snd, setSnd] = useState<"idle" | "on" | "muted">("idle");
   const flash = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
@@ -78,6 +88,9 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
   // called every frame with the intro clock: fires the sound cues as their moments pass
   const onTime = useCallback((T: number) => {
     lastT.current = T;
+    let m = -1;
+    for (let i = 0; i < MSGS.length; i++) if (T >= MSGS[i][0] && T < MSGS[i][1]) m = T >= MSGS[i][1] - OUT ? i * 2 + 1 : i * 2;
+    setMsg((cur) => (cur === m ? cur : m));
     if (fixedT !== null) return;
     while (fired.current < CUES.length && T >= CUES[fired.current].t) {
       const c = CUES[fired.current++];
@@ -109,6 +122,20 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
       {skipped === false && <IntroWorld fixedT={fixedT} onFlash={onFlash} onEnd={finish} onTime={onTime} />}
       <div className="introblack" aria-hidden="true" />
       <div ref={flash} className="introflash" aria-hidden="true" />
+      {msg >= 0 && (
+        <div className="introtxt" aria-hidden="true">
+          <p key={msg >> 1} className={(msg & 1 ? "out" : "") + (MSGS[msg >> 1][2].length > 12 ? " long" : "")}>
+            {MSGS[msg >> 1][2].split(" ").map((w, wi, arr) => (
+              <span className="w" key={wi}>
+                {[...w].map((ch, ci) => {
+                  const n = arr.slice(0, wi).join(" ").length + ci;
+                  return <span className="l" key={ci} style={{ animationDelay: `${n * 0.045}s` }}>{ch}</span>;
+                })}
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
       <div className="introbar">
         <button className={"introbtn snd" + (snd === "idle" ? " hint" : "")} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); toggle(); }}
           aria-label={snd === "on" ? "Mute sound" : snd === "muted" ? "Unmute sound" : "Turn sound on"}>

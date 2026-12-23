@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Intro from "./Intro";
-import Modes, { Snow } from "./Modes";
+import Modes from "./Modes";
 import Music from "./Music";
 import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
@@ -103,7 +103,6 @@ export default function Portfolio() {
       <Intro onDone={onIntroEnd} onSong={startSong} />
 
       <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} sun={sun} />
-      <Snow on />
       <Music on={song} />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>

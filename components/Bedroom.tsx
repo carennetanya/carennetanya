@@ -131,7 +131,7 @@ function Nightstand({ env }: { env: EnvRef }) {
   useFrame(() => {
     const k = lampK(env.current);
     if (shade.current) shade.current.emissiveIntensity = 0.9 * k;
-    if (light.current) light.current.intensity = 2.6 * k;
+    if (light.current) light.current.intensity = 5 * k;
   });
   return (
     <group position={[-4.75, 0, -0.35]}>
@@ -270,7 +270,7 @@ function RoomLight({ env }: { env: EnvRef }) {
   const bulb = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
     const k = lampK(env.current);
-    if (l.current) l.current.intensity = 46 * k;
+    if (l.current) l.current.intensity = 95 * k;
     if (bulb.current) bulb.current.color.set("#ffe7b8").multiplyScalar(k);
   });
   return (
@@ -288,7 +288,7 @@ function FloorLamp({ env }: { env: EnvRef }) {
   useFrame(() => {
     const k = lampK(env.current);
     if (shade.current) shade.current.emissiveIntensity = 0.7 * k;
-    if (light.current) light.current.intensity = 2.2 * k;
+    if (light.current) light.current.intensity = 5.5 * k;
   });
   return (
     <group position={[6.6, 0, -0.1]}>

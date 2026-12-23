@@ -45,27 +45,27 @@ function LightRig({ env }: { env: { current: Env } }) {
   const moon = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.PointLight>(null);
   const c = useMemo(() => ({
-    skyN: new THREE.Color("#8aa0e6"), skyD: new THREE.Color("#cfe4ff"),
-    gndN: new THREE.Color("#3a2f4d"), gndD: new THREE.Color("#8a7a68"),
+    skyN: new THREE.Color("#9db0f0"), skyD: new THREE.Color("#cfe4ff"),
+    gndN: new THREE.Color("#5a4a66"), gndD: new THREE.Color("#8a7a68"),
     sunN: new THREE.Color("#a9bcff"), sunD: new THREE.Color("#fff0d4"),
   }), []);
   useFrame(() => {
     const e = env.current, d = e.day, s = e.sun;
     if (hemi.current) {
-      hemi.current.intensity = d * (0.5 + 1.1 * s);
+      hemi.current.intensity = d * (1.15 + 0.9 * s);
       hemi.current.color.copy(c.skyN).lerp(c.skyD, s);
       hemi.current.groundColor.copy(c.gndN).lerp(c.gndD, s);
     }
     if (moon.current) {
-      moon.current.intensity = d * (0.75 + 1.5 * s);
+      moon.current.intensity = d * (1.3 + 1.2 * s);
       moon.current.color.copy(c.sunN).lerp(c.sunD, s);
     }
-    if (fill.current) fill.current.intensity = 1.6 * d * (1 - 0.5 * s);
+    if (fill.current) fill.current.intensity = 3.4 * d * (1 - 0.5 * s);
   });
   return (
     <>
       <color attach="background" args={["#000000"]} />
-      <hemisphereLight ref={hemi} args={["#8aa0e6", "#3a2f4d", 0]} />
+      <hemisphereLight ref={hemi} args={["#9db0f0", "#5a4a66", 0]} />
       <directionalLight
         ref={moon}
         color="#a9bcff"

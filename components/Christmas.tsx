@@ -128,12 +128,103 @@ function Wreath() {
   );
 }
 
+
+function Snowman() {
+  return (
+    <group>
+      <mesh position={[0, 0.5, 0]} castShadow><sphereGeometry args={[0.52, 24, 18]} /><meshStandardMaterial color="#f4f7ff" roughness={0.9} /></mesh>
+      <mesh position={[0, 1.2, 0]} castShadow><sphereGeometry args={[0.38, 24, 18]} /><meshStandardMaterial color="#f4f7ff" roughness={0.9} /></mesh>
+      <mesh position={[0, 1.76, 0]} castShadow><sphereGeometry args={[0.28, 22, 16]} /><meshStandardMaterial color="#f4f7ff" roughness={0.9} /></mesh>
+      {[[-0.09, 1.82], [0.09, 1.82]].map(([x, y], i) => <mesh key={i} position={[x, y, 0.25]}><sphereGeometry args={[0.03, 8, 8]} /><meshBasicMaterial color="#15151c" /></mesh>)}
+      <mesh position={[0, 1.74, 0.34]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.045, 0.28, 10]} /><meshStandardMaterial color="#f08a24" roughness={0.6} /></mesh>
+      {[0.95, 1.2, 0.5].map((y, i) => <mesh key={i} position={[0, y, i === 2 ? 0.5 : 0.36]}><sphereGeometry args={[0.04, 8, 8]} /><meshBasicMaterial color="#15151c" /></mesh>)}
+      {/* scarf and hat */}
+      <mesh position={[0, 1.5, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.27, 0.07, 10, 28]} /><meshStandardMaterial color="#c4262e" roughness={0.7} /></mesh>
+      <mesh position={[0.2, 1.3, 0.2]} rotation={[0.2, 0, -0.15]}><boxGeometry args={[0.1, 0.34, 0.06]} /><meshStandardMaterial color="#c4262e" roughness={0.7} /></mesh>
+      <mesh position={[0, 2.0, 0]}><cylinderGeometry args={[0.3, 0.3, 0.03, 20]} /><meshStandardMaterial color="#1b1b24" roughness={0.6} /></mesh>
+      <mesh position={[0, 2.18, 0]}><cylinderGeometry args={[0.2, 0.22, 0.34, 20]} /><meshStandardMaterial color="#1b1b24" roughness={0.6} /></mesh>
+      <mesh position={[0, 2.08, 0]}><cylinderGeometry args={[0.225, 0.225, 0.06, 20]} /><meshStandardMaterial color="#c4262e" roughness={0.6} /></mesh>
+      {/* arms */}
+      {[-1, 1].map((sg) => <mesh key={sg} position={[sg * 0.5, 1.3, 0]} rotation={[0, 0, sg * -0.9]}><cylinderGeometry args={[0.018, 0.024, 0.55, 6]} /><meshStandardMaterial color="#5a3a22" roughness={0.9} /></mesh>)}
+    </group>
+  );
+}
+
+function CandyCane({ at, rot = 0 }: { at: V3; rot?: number }) {
+  const curve = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector3(0, (i / 8) * 1.1, 0));
+    for (let i = 1; i <= 10; i++) { const a = (i / 10) * Math.PI; pts.push(new THREE.Vector3(0.16 - Math.cos(a) * 0.16, 1.1 + Math.sin(a) * 0.16, 0)); }
+    return new THREE.CatmullRomCurve3(pts);
+  }, []);
+  const stripes = useMemo(() => Array.from({ length: 10 }, (_, i) => curve.getPoint((i + 0.5) / 10)), [curve]);
+  return (
+    <group position={at} rotation={[0.12, rot, 0.1]}>
+      <mesh castShadow><tubeGeometry args={[curve, 40, 0.045, 8, false]} /><meshStandardMaterial color="#f6f1ee" roughness={0.4} /></mesh>
+      {stripes.map((p, i) => <mesh key={i} position={p}><sphereGeometry args={[0.052, 8, 8]} /><meshStandardMaterial color="#d9262f" roughness={0.4} /></mesh>)}
+    </group>
+  );
+}
+
+/** A glowing bauble or star on a string, hanging from the ceiling. */
+function Hanging({ at, drop, c, star }: { at: V3; drop: number; c: string; star?: boolean }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 0.8 + at[0]) * 0.04; });
+  return (
+    <group ref={g} position={at}>
+      <mesh position={[0, -drop / 2, 0]}><cylinderGeometry args={[0.008, 0.008, drop, 4]} /><meshBasicMaterial color="#d8c9a8" /></mesh>
+      <group position={[0, -drop, 0]}>
+        {star
+          ? <mesh><octahedronGeometry args={[0.3, 0]} /><meshBasicMaterial color={c} toneMapped={false} /></mesh>
+          : <mesh><sphereGeometry args={[0.2, 16, 12]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={0.55} roughness={0.2} metalness={0.5} /></mesh>}
+        <pointLight intensity={star ? 2.5 : 1.4} distance={5} decay={1.6} color={c} />
+      </group>
+    </group>
+  );
+}
+
+/** Stockings hung along a ribbon. */
+function Stockings() {
+  const cols = ["#c4262e", "#2f7d4f", "#c4262e"];
+  return (
+    <group>
+      <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.025, 0.025, 2.6, 6]} /><meshStandardMaterial color="#b8923a" roughness={0.5} metalness={0.6} /></mesh>
+      {cols.map((c, i) => (
+        <group key={i} position={[-0.9 + i * 0.9, 0, 0.02]}>
+          <mesh position={[0, -0.34, 0]}><boxGeometry args={[0.3, 0.6, 0.1]} /><meshStandardMaterial color={c} roughness={0.8} /></mesh>
+          <mesh position={[0.1, -0.68, 0]}><boxGeometry args={[0.42, 0.22, 0.1]} /><meshStandardMaterial color={c} roughness={0.8} /></mesh>
+          <mesh position={[0, -0.04, 0.01]}><boxGeometry args={[0.36, 0.14, 0.13]} /><meshStandardMaterial color="#f6f4ee" roughness={0.9} /></mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Glowlight({ env }: { env: EnvRef }) {
+  const l = useRef<THREE.PointLight>(null);
+  useFrame(() => { if (l.current) l.current.intensity = 16 * env.current.xmas; });
+  return <pointLight ref={l} position={[1.1, 6.6, 3.6]} intensity={0} distance={16} decay={1.5} color="#ffd9a6" />;
+}
+
 export default function Christmas({ env }: { env: EnvRef }) {
   return (
     <group>
       <Pop env={env} at={[6.1, 0, 1.5]}><Tree env={env} /></Pop>
       <Pop env={env} at={[1.1, 5.55, 0.98]}><Garland /></Pop>
       <Pop env={env} at={[-2.2, 3.4, 0.92]}><Wreath /></Pop>
+      <Pop env={env} at={[-1.0, 0, 3.7]}><group rotation={[0, 0.35, 0]} scale={0.95}><Snowman /></group></Pop>
+      <Pop env={env} at={[0, 0, 0]}>
+        <CandyCane at={[-3.5, 0, 3.0]} rot={0.4} />
+        <CandyCane at={[-3.25, 0, 3.15]} rot={-0.3} />
+        <CandyCane at={[5.6, 0, 2.2]} rot={0.2} />
+        <Hanging at={[-1.5, 9.8, 2.6]} drop={3.4} c="#e63946" />
+        <Hanging at={[1.6, 9.8, 3.4]} drop={3.7} c="#f6c445" star />
+        <Hanging at={[4.2, 9.8, 2.4]} drop={3.2} c="#4da3ff" />
+        <Hanging at={[7.0, 9.8, 3.2]} drop={3.5} c="#2ec27e" />
+        <Hanging at={[-3.6, 9.8, 3.4]} drop={3.8} c="#c23fd1" star />
+      </Pop>
+      <Pop env={env} at={[-4.3, 3.9, 0.9]}><group scale={0.85}><Stockings /></group></Pop>
+      <Glowlight env={env} />
       <Pop env={env} at={[0, 0, 0]}>
         <Present at={[-3.0, 0, 2.0]} s={[0.75, 0.55, 0.7]} c="#c9302c" ribbon="#f4d35e" />
         <Present at={[-2.2, 0, 2.6]} s={[0.5, 0.4, 0.5]} c="#2f7d4f" ribbon="#f6f6f6" />

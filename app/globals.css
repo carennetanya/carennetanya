@@ -247,6 +247,15 @@ body.modal .modes{opacity:0;pointer-events:none}
 .introflash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 56%,#f4fff2 0%,#c8ffd8 38%,#6bf0a0 100%)}
 .introbar{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);display:flex;justify-content:space-between;padding:0 16px}
 .introbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:99px;color:#fff;background:rgba(20,24,43,.5);backdrop-filter:blur(8px);font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:background .2s}
+.introtxt{position:absolute;left:0;right:0;top:19%;display:flex;justify-content:center;padding:0 5vw;pointer-events:none;z-index:2}
+.introtxt p{margin:0;text-align:center;font:600 clamp(40px,9vw,118px)/1.08 "Fredoka","Baloo 2","Nunito","Trebuchet MS",system-ui,sans-serif;letter-spacing:.01em;color:#fff;max-width:14ch}
+.introtxt p.long{font-size:clamp(32px,6vw,78px);max-width:18ch}
+.introtxt .w{display:inline-block;white-space:nowrap;margin:0 .14em}
+.introtxt .l{display:inline-block;transform-origin:50% 85%;color:#fff;text-shadow:0 .035em 0 #dfe7ff,0 .07em 0 #b9c8f7,0 .1em .05em #8ea4e6,0 0 .45em rgba(190,208,255,.75),0 0 1.1em rgba(140,170,255,.45);animation:jellyIn .9s cubic-bezier(.2,.8,.3,1) both}
+.introtxt p.out .l{animation:jellyOut .5s ease-in both}
+@keyframes jellyIn{0%{transform:scale(0,0) translateY(.5em);opacity:0}35%{transform:scale(1.35,.7) translateY(-.08em);opacity:1}52%{transform:scale(.84,1.2) translateY(.02em)}68%{transform:scale(1.1,.93)}82%{transform:scale(.97,1.04)}100%{transform:scale(1,1);opacity:1}}
+@keyframes jellyOut{0%{transform:scale(1,1);opacity:1}30%{transform:scale(1.18,.84)}100%{transform:scale(0,0) translateY(-.4em);opacity:0}}
+@media (prefers-reduced-motion:reduce){.introtxt .l,.introtxt p.out .l{animation:none}}
 .introbtn.snd.hint{animation:sndHint 1.8s ease-in-out infinite}
 @keyframes sndHint{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 7px rgba(255,255,255,0)}}
 .introbtn:hover{background:rgba(20,24,43,.72)}
