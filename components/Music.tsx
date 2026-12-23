@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SOUND_EVT, isMuted } from "@/lib/sfx";
 
 /** The Christmas Song, Shawn Mendes & Camila Cabello (official ShawnMendesVEVO upload). */
 export const SONG_ID = "aBTH6D0UL-Q";
@@ -19,6 +20,14 @@ export default function Music({ on }: { on: boolean }) {
 
   const send = (func: string) =>
     frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+
+  // the bottom-right equalizer mutes the song too
+  useEffect(() => {
+    if (!on) return;
+    const apply = () => send(isMuted() ? "mute" : "unMute");
+    window.addEventListener(SOUND_EVT, apply);
+    return () => window.removeEventListener(SOUND_EVT, apply);
+  }, [on]);
 
   useEffect(() => {
     if (!on) return;
@@ -56,7 +65,7 @@ export default function Music({ on }: { on: boolean }) {
         src={SONG_SRC}
         allow="autoplay; encrypted-media"
         referrerPolicy="strict-origin-when-cross-origin"
-        onLoad={() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*")}
+        onLoad={() => { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); if (isMuted()) send("mute"); }}
       />
       <div className="pbar">
         <span>♪ The Christmas Song · Camila Cabello &amp; Shawn Mendes</span>

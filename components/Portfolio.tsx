@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Intro from "./Intro";
 import Modes from "./Modes";
 import Music from "./Music";
+import SoundButton from "./SoundButton";
 import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
 import { SECTIONS, daylightAt, type SectionKey } from "@/lib/types";
@@ -104,6 +105,7 @@ export default function Portfolio() {
 
       <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} sun={sun} />
       <Music on={song} />
+      <SoundButton />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
       <Panels shown={shown} sub={sub} setSub={setSub} />

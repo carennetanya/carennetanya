@@ -211,23 +211,34 @@ export function createEngine(ctx: BaseAudioContext, dest?: AudioNode): Engine {
 }
 
 // ---- live engine, created on the first user gesture ---------------------------------------
+export const SOUND_EVT = "caren-sound";
 let live: Engine | null = null;
 let muted = false;
+let wantAmb = false;
 
-export function soundOn(): boolean { return !!live && live.ctx.state === "running" && !muted; }
-export function sfx(): Engine | null { return live && live.ctx.state === "running" ? live : null; }
+const notify = () => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SOUND_EVT, { detail: { running: soundRunning(), muted } })); };
+export function soundRunning(): boolean { return !!live && live.ctx.state === "running"; }
+export function sfx(): Engine | null { return soundRunning() ? live : null; }
+export function isMuted() { return muted; }
 
-/** Must be called from a click/key handler so the browser lets audio start. */
-export function unlockSound(): Engine | null {
-  if (typeof window === "undefined") return null;
+/** Starts (or resumes) the audio context. Browsers only allow it after a click, tap or key press, so
+ *  this is tried on load and again on the first gesture. */
+export function unlockSound(): void {
+  if (typeof window === "undefined") return;
   if (!live) {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return null;
+    if (!AC) return;
     live = createEngine(new AC());
+    live.ctx.addEventListener("statechange", () => { if (soundRunning() && wantAmb) live?.startAmbient(); notify(); });
   }
-  if (live.ctx.state !== "running") void (live.ctx as AudioContext).resume();
   live.setMuted(muted);
-  return live;
+  if (live.ctx.state !== "running") (live.ctx as AudioContext).resume().then(() => { if (soundRunning() && wantAmb) live?.startAmbient(); notify(); }, () => { /* still blocked */ });
+  else if (wantAmb) live.startAmbient();
 }
-export function setMuted(m: boolean) { muted = m; live?.setMuted(m); }
-export function isMuted() { return muted; }
+/** The night-sky music: plays while wanted, as soon as the browser lets it. */
+export function wantAmbient(w: boolean) {
+  wantAmb = w;
+  if (!w) live?.stopAmbient(3);
+  else if (soundRunning()) live?.startAmbient();
+}
+export function setMuted(m: boolean) { muted = m; live?.setMuted(m); notify(); }
