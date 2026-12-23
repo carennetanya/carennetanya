@@ -16,6 +16,7 @@ const SONG_SRC =
 export default function Music({ on }: { on: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
   const playing = useRef(false);
 
   const send = (func: string) =>
@@ -24,7 +25,7 @@ export default function Music({ on }: { on: boolean }) {
   // the bottom-right equalizer mutes the song too
   useEffect(() => {
     if (!on) return;
-    const apply = () => send(isMuted() ? "mute" : "unMute");
+    const apply = () => { setMuted(isMuted()); send(isMuted() ? "mute" : "unMute"); };
     window.addEventListener(SOUND_EVT, apply);
     return () => window.removeEventListener(SOUND_EVT, apply);
   }, [on]);
@@ -57,20 +58,31 @@ export default function Music({ on }: { on: boolean }) {
   }, [on]);
 
   if (!on) return null;
+  const label = muted ? "MUTED" : paused ? "PAUSED" : "NOW PLAYING...";
   return (
-    <div className="player">
+    <>
+      {/* the video itself stays out of sight: only the sound is wanted */}
       <iframe
         ref={frame}
+        className="songframe"
         title="The Christmas Song, Shawn Mendes and Camila Cabello"
         src={SONG_SRC}
         allow="autoplay; encrypted-media"
         referrerPolicy="strict-origin-when-cross-origin"
+        tabIndex={-1}
+        aria-hidden="true"
         onLoad={() => { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); if (isMuted()) send("mute"); }}
       />
-      <div className="pbar">
-        <span>♪ The Christmas Song · Camila Cabello &amp; Shawn Mendes</span>
-        <button onClick={() => { send(paused ? "playVideo" : "pauseVideo"); setPaused(!paused); }} aria-label={paused ? "Play" : "Pause"}>{paused ? "▶" : "❚❚"}</button>
+      <div className={"nowplaying" + (muted || paused ? " off" : "")} role="status">
+        <span className="np-lights" aria-hidden="true" />
+        <div className="np-top">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 15v-3a8 8 0 0116 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" fill="currentColor" /><rect x="17" y="14" width="4" height="6" rx="1.5" fill="currentColor" />
+          </svg>
+          <b>{label}</b>
+        </div>
+        <div className="np-song">The Christmas Song <i>(Camila Cabello &amp; Shawn Mendes)</i></div>
       </div>
-    </div>
+    </>
   );
 }
