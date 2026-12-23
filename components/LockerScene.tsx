@@ -141,6 +141,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
       <Canvas
         shadows
         flat
+        frameloop={go ? "always" : "demand"}
         dpr={[1, 2]}
         camera={{ fov: 32, near: 0.1, far: 600, position: [9.6, 5.0, 3.4] }}
       >
