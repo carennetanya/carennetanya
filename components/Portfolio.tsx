@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Intro from "./Intro";
-import Modes from "./Modes";
+import Modes, { Snow } from "./Modes";
+import Music from "./Music";
 import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
 import { SECTIONS, daylightAt, type SectionKey } from "@/lib/types";
@@ -25,7 +26,9 @@ export default function Portfolio() {
 
   // Real time mode: sky and room follow the visitor's clock. Off = always night.
   const [realTime, setRealTime] = useState(false);
-  const [xmas, setXmas] = useState(false);
+  const xmas = true; // Christmas is the permanent theme
+  const [song, setSong] = useState(false);
+  const startSong = useCallback(() => setSong(true), []);
   const [who, setWho] = useState<ClockWho>("you");
   const [hour, setHour] = useState(22);
   useEffect(() => {
@@ -97,9 +100,11 @@ export default function Portfolio() {
 
       <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} />
 
-      <Intro onDone={onIntroEnd} />
+      <Intro onDone={onIntroEnd} onSong={startSong} />
 
-      <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} xmas={xmas} setXmas={setXmas} sun={sun} />
+      <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} sun={sun} />
+      <Snow on />
+      <Music on={song} />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
       <Panels shown={shown} sub={sub} setSub={setSub} />

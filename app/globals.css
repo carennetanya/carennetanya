@@ -247,6 +247,8 @@ body.modal .modes{opacity:0;pointer-events:none}
 .introflash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 56%,#f4fff2 0%,#c8ffd8 38%,#6bf0a0 100%)}
 .introbar{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);display:flex;justify-content:space-between;padding:0 16px}
 .introbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:99px;color:#fff;background:rgba(20,24,43,.5);backdrop-filter:blur(8px);font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:background .2s}
+.introbtn.snd.hint{animation:sndHint 1.8s ease-in-out infinite}
+@keyframes sndHint{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 7px rgba(255,255,255,0)}}
 .introbtn:hover{background:rgba(20,24,43,.72)}
 .introbtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .intro.leaving .introbar{opacity:0;transition:opacity .3s}

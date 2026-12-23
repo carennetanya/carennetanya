@@ -13,14 +13,14 @@ import { useMemo, useRef } from "react";
  */
 
 // ---------------------------------------------------------------- timeline (seconds)
-const T_DESC0 = 2.6; // the camera starts tilting down and sinking
-const T_DESC1 = 12.8; // it reaches the traffic light
+export const T_DESC0 = 2.6; // the camera starts tilting down and sinking
+export const T_DESC1 = 12.8; // it reaches the traffic light
 const T_PUSH1 = 17.6; // end of the slow push-in on the green lens
-const T_YELLOW = 14.0;
-const T_GREEN = 15.5;
-const T_C0 = 16.0; // the ornament "C" is built
+export const T_YELLOW = 14.0;
+export const T_GREEN = 15.5;
+export const T_C0 = 16.0; // the ornament "C" is built
 const T_C1 = 18.0;
-const T_FLASH0 = 18.2; // the green glow takes over the screen
+export const T_FLASH0 = 18.2; // the green glow takes over the screen
 export const INTRO_LEN = 20.2;
 
 const FOG_COLOR = "#0b1a40";
@@ -690,7 +690,7 @@ function TrafficLight({ U }: { U: Uniforms }) {
 const CAM_P = [[0, 158, 330], [-6, 128, 300], [0, 88, 236], [3, 50, 150], [4.5, 22, 70], [4.5, 9.5, 28], [4.5, 6.7, 10]].map((a) => new V(...a));
 const CAM_L = [[0, 172, 40], [0, 126, 80], [0, 0, 150], [0, 0, 60], [4, 5, 0], [4.5, 6.5, -8], [4.5, 6.4, -8]].map((a) => new V(...a));
 
-function World({ fixedT, onFlash, onEnd, snow }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void; snow: number }) {
+function World({ fixedT, onFlash, onEnd, onTime, snow }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void; snow: number }) {
   const U = useMemo<Uniforms>(() => ({ uTime: { value: 0 }, uPx: { value: 800 }, uCam: { value: new V() } }), []);
   const list = useMemo(() => makeBuildings(), []);
   const posCurve = useMemo(() => new THREE.CatmullRomCurve3(CAM_P, false, "centripetal"), []);
@@ -730,6 +730,7 @@ function World({ fixedT, onFlash, onEnd, snow }: { fixedT: number | null; onFlas
     U.uPx.value = (state.size.height * state.viewport.dpr) / (2 * Math.tan((cam.fov * Math.PI) / 360));
 
     onFlash(ss(T_FLASH0, INTRO_LEN - 0.35, T));
+    onTime?.(T);
     if (T >= INTRO_LEN && !ended.current) { ended.current = true; onEnd(); }
   });
 
@@ -751,7 +752,7 @@ function World({ fixedT, onFlash, onEnd, snow }: { fixedT: number | null; onFlas
   );
 }
 
-export default function IntroWorld({ fixedT, onFlash, onEnd }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void }) {
+export default function IntroWorld({ fixedT, onFlash, onEnd, onTime }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void }) {
   const snow = typeof window !== "undefined" && window.innerWidth < 700 ? 1400 : 2600;
   return (
     <Canvas
@@ -761,7 +762,7 @@ export default function IntroWorld({ fixedT, onFlash, onEnd }: { fixedT: number 
       gl={{ antialias: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <World fixedT={fixedT} onFlash={onFlash} onEnd={onEnd} snow={snow} />
+      <World fixedT={fixedT} onFlash={onFlash} onEnd={onEnd} onTime={onTime} snow={snow} />
     </Canvas>
   );
 }

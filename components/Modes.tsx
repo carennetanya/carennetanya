@@ -3,15 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { clockIn, zoneOf, type Clock, type ClockWho } from "@/lib/clock";
 
-/** The Christmas Song, Shawn Mendes & Camila Cabello (official ShawnMendesVEVO upload). */
-export const SONG_ID = "aBTH6D0UL-Q";
-const SONG_SRC =
-  `https://www.youtube.com/embed/${SONG_ID}?autoplay=1&loop=1&playlist=${SONG_ID}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Light snow drifting over the whole page while Christmas mode is on. */
-function Snow({ on }: { on: boolean }) {
+export function Snow({ on }: { on: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const onRef = useRef(on);
   onRef.current = on;
@@ -69,27 +64,10 @@ function ClockIcon({ now, on }: { now: Clock; on: boolean }) {
   );
 }
 
-/** A little Christmas tree whose lights twinkle while the mode is on. */
-function TreeIcon({ on }: { on: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
-      <path d="M12 3.2l1.1 2.2 2.4.3-1.8 1.6.5 2.4L12 8.5l-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="currentColor" strokeWidth="0.6" />
-      <path d="M12 8.6l-4 5.2h2.4L6.6 18h10.8l-3.8-4.2H16z" />
-      <path d="M12 18v3" />
-      <circle className={on ? "tw t1" : "tw"} cx="10.2" cy="14.8" r="0.9" fill="currentColor" stroke="none" />
-      <circle className={on ? "tw t2" : "tw"} cx="13.8" cy="12.4" r="0.9" fill="currentColor" stroke="none" />
-      <circle className={on ? "tw t3" : "tw"} cx="14" cy="16.3" r="0.9" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-export default function Modes({ show, realTime, setRealTime, who, setWho, xmas, setXmas, sun }: {
-  show: boolean; realTime: boolean; setRealTime: (v: boolean) => void; who: ClockWho; setWho: (w: ClockWho) => void;
-  xmas: boolean; setXmas: (v: boolean) => void; sun: number;
+export default function Modes({ show, realTime, setRealTime, who, setWho, sun }: {
+  show: boolean; realTime: boolean; setRealTime: (v: boolean) => void; who: ClockWho; setWho: (w: ClockWho) => void; sun: number;
 }) {
   const [now, setNow] = useState<Clock | null>(null);
-  const [paused, setPaused] = useState(false);
-  const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     const tick = () => setNow(clockIn(zoneOf(realTime ? who : "you")));
@@ -98,10 +76,6 @@ export default function Modes({ show, realTime, setRealTime, who, setWho, xmas, 
     return () => window.clearInterval(id);
   }, [realTime, who]);
   const clock = now?.label ?? "";
-
-  const send = (func: string) =>
-    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
-  const togglePlay = () => { send(paused ? "playVideo" : "pauseVideo"); setPaused(!paused); };
 
   const phase = sun > 0.85 ? "day" : sun < 0.15 ? "night" : "dusk";
 
@@ -122,31 +96,8 @@ export default function Modes({ show, realTime, setRealTime, who, setWho, xmas, 
             </span>
           )}
         </div>
-        {/* the click that turns this on is also what lets the browser start the music */}
-        <button className={"mode xmas" + (xmas ? " on" : "")} aria-pressed={xmas}
-          aria-label="Christmas mode" title="Christmas mode - decorations, snow and The Christmas Song"
-          onClick={() => { setPaused(false); setXmas(!xmas); }}>
-          <TreeIcon on={xmas} />
-        </button>
       </div>
 
-      <Snow on={xmas} />
-
-      {xmas && (
-        <div className="player">
-          <iframe
-            ref={frame}
-            title="The Christmas Song, Shawn Mendes and Camila Cabello"
-            src={SONG_SRC}
-            allow="autoplay; encrypted-media"
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-          <div className="pbar">
-            <span>♪ The Christmas Song · Camila Cabello &amp; Shawn Mendes</span>
-            <button onClick={togglePlay} aria-label={paused ? "Play" : "Pause"}>{paused ? "▶" : "❚❚"}</button>
-          </div>
-        </div>
-      )}
     </>
   );
 }
