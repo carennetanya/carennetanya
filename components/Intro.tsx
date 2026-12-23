@@ -82,6 +82,7 @@ export default function Intro({ onDone }: { onDone: () => void }) {
           playsInline
           preload="auto"
           onEnded={finish}
+          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration && v.duration - v.currentTime < 0.45) finish(); }}
         >
           <source src="/intro.mp4" type='video/mp4; codecs="avc1.64001f,mp4a.40.2"' />
           <source src="/intro.webm" type='video/webm; codecs="vp9,opus"' onError={finish} />
