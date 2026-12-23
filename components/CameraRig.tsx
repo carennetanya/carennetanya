@@ -86,7 +86,12 @@ export default function CameraRig({
 
   useFrame(({ clock, camera, size, pointer }, delta) => {
     const c = s.current;
-    if (c.mode === "wait" && !go) return; // the prologue owns the camera until it hands over
+    if (c.mode === "wait" && !go) {
+      // the intro video is on screen: wait just inside the window, looking at the wardrobe
+      camera.position.set(9.6, 5.0, 3.4);
+      camera.lookAt(-4, 3.6, 7);
+      return;
+    }
     const now = clock.elapsedTime;
     const aspect = size.width / size.height;
     const home = homeOf(aspect);

@@ -8,7 +8,7 @@ import Wardrobe from "./Wardrobe";
 import Bedroom from "./Bedroom";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import Prologue from "./Prologue";
+import { shouldSkipIntro } from "@/lib/intro";
 import City from "./City";
 import Christmas from "./Christmas";
 import { SECTIONS, createEnv, type Env, type Handoff, type IntroState, type SectionKey } from "@/lib/types";
@@ -107,19 +107,16 @@ function Hover({ on }: { on: boolean }) {
   return null;
 }
 
-export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, sun, xmas }: {
+export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas }: {
   go: boolean; focus: SectionKey | null; onPick: (k: SectionKey) => void; onIntroDone: () => void;
-  onPhase: () => void; sun: number; xmas: boolean;
+  sun: number; xmas: boolean;
 }) {
-  const env = useRef<Env>(createEnv());
-  // direct links (#about ...) and reduced motion skip the dark prologue
-  const skip = useMemo(
-    () => window.location.hash.length > 1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
+  // the room is lit and the windows are open from the start; the intro video covers the screen meanwhile
+  const env = useRef<Env>({ ...createEnv(), world: 1, lamps: 1, bulbs: 1, day: 1, sash: 1, flood: 0 });
   const fontsReady = useFonts();
   const intro = useRef<IntroState>({ start: -1 });
-  const handoff = useRef<Handoff>({ look: null, skip: false });
+  // where the camera begins once the video ends (just inside the window, looking at the wardrobe)
+  const handoff = useRef<Handoff>({ look: [-4, 3.6, 7], skip: shouldSkipIntro() });
   const [hover, setHover] = useState<SectionKey | null>(null);
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
@@ -145,7 +142,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, s
         shadows
         flat
         dpr={[1, 2]}
-        camera={{ fov: 32, near: 0.1, far: 600, position: [WINDOW_X, 13, -63] }}
+        camera={{ fov: 32, near: 0.1, far: 600, position: [9.6, 5.0, 3.4] }}
       >
         <LightRig env={env} />
         <TimeDriver env={env} sun={sun} xmas={xmas} />
@@ -162,7 +159,6 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, onPhase, s
             <Bedroom env={env} />
             <City env={env} />
             <Christmas env={env} />
-            <Prologue env={env} handoff={handoff} ready={fontsReady} skip={skip} onPhase={onPhase} />
             <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (

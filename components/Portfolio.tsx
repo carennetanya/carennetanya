@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Intro from "./Intro";
 import Modes from "./Modes";
 import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
@@ -20,7 +21,7 @@ export default function Portfolio() {
   const shownRef = useRef<SectionKey | null>(null);
   const timer = useRef(0);
 
-  const onPhase = useCallback(() => setGo(true), []);
+  const onIntroEnd = useCallback(() => setGo(true), []);
 
   // Real time mode: sky and room follow the visitor's clock. Off = always night.
   const [realTime, setRealTime] = useState(false);
@@ -94,7 +95,9 @@ export default function Portfolio() {
         ))}
       </nav>
 
-      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} onPhase={onPhase} sun={sun} xmas={xmas} />
+      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} />
+
+      <Intro onDone={onIntroEnd} />
 
       <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} xmas={xmas} setXmas={setXmas} sun={sun} />
 
