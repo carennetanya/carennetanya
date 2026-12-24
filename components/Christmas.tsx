@@ -209,14 +209,9 @@ function Glowlight({ env }: { env: EnvRef }) {
 export default function Christmas({ env }: { env: EnvRef }) {
   return (
     <group>
-      <Pop env={env} at={[6.1, 0, 1.5]}><Tree env={env} /></Pop>
       <Pop env={env} at={[1.1, 5.55, 0.98]}><Garland /></Pop>
       <Pop env={env} at={[-2.2, 3.4, 0.92]}><Wreath /></Pop>
-      <Pop env={env} at={[-1.0, 0, 3.7]}><group rotation={[0, 0.35, 0]} scale={0.95}><Snowman /></group></Pop>
       <Pop env={env} at={[0, 0, 0]}>
-        <CandyCane at={[-3.5, 0, 3.0]} rot={0.4} />
-        <CandyCane at={[-3.25, 0, 3.15]} rot={-0.3} />
-        <CandyCane at={[5.6, 0, 2.2]} rot={0.2} />
         <Hanging at={[-1.5, 9.8, 2.6]} drop={3.4} c="#e63946" />
         <Hanging at={[1.6, 9.8, 3.4]} drop={3.7} c="#f6c445" star />
         <Hanging at={[4.2, 9.8, 2.4]} drop={3.2} c="#4da3ff" />
