@@ -100,9 +100,9 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
     setStage("happy");
     unlockSound();
     window.setTimeout(() => sfx()?.hello(), 120);
-    window.setTimeout(() => setStage("out"), 1600); // the face and its light fade away into black
-    window.setTimeout(() => setStage("sky"), 2900); // then the night sky fades in from the black
-    window.setTimeout(() => setFaceGone(true), 5600);
+    window.setTimeout(() => setStage("out"), 1100); // the face and its light fade away into black
+    window.setTimeout(() => setStage("sky"), 2100); // then the night sky fades in from the black
+    window.setTimeout(() => setFaceGone(true), 4300);
   }, [stage]);
 
   if (gone) return null;

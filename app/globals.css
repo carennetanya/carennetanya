@@ -293,6 +293,10 @@ body.modal .modes{opacity:0;pointer-events:none}
 /* ---- the face: first screen of the intro ---- */
 .introface{position:absolute;inset:0;z-index:3;background:#000;overflow:hidden;transition:opacity 1.5s ease}
 /* a spotlight pool on the face that fades to black at the edges, like a vignette */
+.faceStage,.introface::after{transition:opacity .9s ease}
+.introface.out .faceStage,.introface.out::after{opacity:0}
+.introface.out{pointer-events:none}
+.introface.fading{opacity:0;transition:opacity 1.8s ease}
 .introface::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,244,226,.26) 0%,rgba(255,244,226,.15) 16%,rgba(255,244,226,.06) 36%,rgba(255,244,226,.015) 52%,rgba(0,0,0,0) 66%)}
 .faceStage{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
 .facebox{--ex:0px;--ey:0px;--fs:.82;position:relative;width:250px;height:150px;cursor:pointer;scale:var(--fs);transition:scale .3s ease;outline:none;-webkit-tap-highlight-color:transparent;animation:fcPulse 2s ease-in-out infinite}
