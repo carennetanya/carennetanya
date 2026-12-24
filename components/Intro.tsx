@@ -42,7 +42,7 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
   const [fixedT, setFixedT] = useState<number | null>(null);
   const [msg, setMsg] = useState(-1); // 2 * index (showing) or 2 * index + 1 (leaving), -1 = none
   // "face": sad face waiting for a tap, "happy": smiling (sound starting), "sky": the night-sky scene is playing
-  const [stage, setStage] = useState<"face" | "happy" | "sky">("face");
+  const [stage, setStage] = useState<"face" | "happy" | "out" | "sky">("face");
   const [faceGone, setFaceGone] = useState(false);
   const flash = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
@@ -100,8 +100,9 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
     setStage("happy");
     unlockSound();
     window.setTimeout(() => sfx()?.hello(), 120);
-    window.setTimeout(() => setStage("sky"), 1700);
-    window.setTimeout(() => setFaceGone(true), 3300);
+    window.setTimeout(() => setStage("out"), 1600); // the face and its light fade away into black
+    window.setTimeout(() => setStage("sky"), 2900); // then the night sky fades in from the black
+    window.setTimeout(() => setFaceGone(true), 5600);
   }, [stage]);
 
   if (gone) return null;
@@ -125,7 +126,7 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
         </div>
       )}
       {skipped === false && !faceGone && (
-        <div className={"introface" + (stage === "sky" ? " fading" : "")}>
+        <div className={"introface" + (stage === "out" || stage === "sky" ? " out" : "") + (stage === "sky" ? " fading" : "")}>
           <Face happy={stage !== "face"} onTap={tap} />
         </div>
       )}
