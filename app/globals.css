@@ -324,5 +324,13 @@ body.modal .modes,body.work3d .modes{opacity:0;pointer-events:none}
 .faceStage.happy .fc-vol{opacity:0}
 @media (prefers-reduced-motion:reduce){.facebox,.fc-eye i{animation:none}.introface{transition-duration:.01s}}
 
-.hint-lamp{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:12;animation:lampHint 1.8s ease-in-out infinite;background:#fff4d6;border-color:#ffb347;transition:opacity .4s}
-@keyframes lampHint{0%,100%{box-shadow:0 0 0 0 rgba(255,179,71,.0)}50%{box-shadow:0 0 18px 4px rgba(255,179,71,.55)}}
+
+.lamps{position:fixed;left:16px;bottom:16px;z-index:26;display:flex;align-items:center;gap:8px;font-family:var(--mono);opacity:0;pointer-events:none;transition:opacity .5s}
+.lamps.show{opacity:1;pointer-events:auto}
+body.modal .lamps{opacity:0;pointer-events:none}
+.lampbtn{width:40px;height:40px;border-radius:50%;border:1.4px solid var(--ink);background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .25s,transform .15s,box-shadow .25s}
+.lampbtn:hover{transform:translateY(-2px)}
+.lampbtn.on{background:#fff4d6;border-color:#ffb347;box-shadow:0 0 16px 2px rgba(255,190,90,.65)}
+.lamps.nudge .lampbtn:not(.on){animation:lampHint 1.8s ease-in-out infinite}
+.lamptxt{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);margin-left:4px}
+@keyframes lampHint{0%,100%{box-shadow:0 0 0 0 rgba(255,179,71,0)}50%{box-shadow:0 0 18px 5px rgba(255,179,71,.7)}}

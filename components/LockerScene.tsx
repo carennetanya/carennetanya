@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { shouldSkipIntro } from "@/lib/intro";
 import City from "./City";
 import Christmas from "./Christmas";
-import { SECTIONS, createEnv, type Env, type Handoff, type IntroState, type SectionKey } from "@/lib/types";
+import { SECTIONS, createEnv, roomK, type Env, type Handoff, type IntroState, type SectionKey } from "@/lib/types";
 
 const WINDOW_X = 9.6;
 
@@ -50,7 +50,7 @@ function LightRig({ env }: { env: { current: Env } }) {
     sunN: new THREE.Color("#a9bcff"), sunD: new THREE.Color("#fff0d4"),
   }), []);
   useFrame(() => {
-    const e = env.current, d = e.day, s = e.sun;
+    const e = env.current, s = e.sun, d = e.day * roomK(e);
     if (hemi.current) {
       hemi.current.intensity = d * (1.15 + 0.9 * s);
       hemi.current.color.copy(c.skyN).lerp(c.skyD, s);
@@ -87,8 +87,9 @@ function LightRig({ env }: { env: { current: Env } }) {
 }
 
 /** Eases the time of day and the Christmas state toward whatever the buttons ask for. */
-function TimeDriver({ env, sun, xmas }: { env: { current: Env }; sun: number; xmas: boolean }) {
-  const target = useRef({ sun, xmas: xmas ? 1 : 0 });
+function TimeDriver({ env, sun, xmas, lamps }: { env: { current: Env }; sun: number; xmas: boolean; lamps: Lamps }) {
+  const target = useRef({ sun, xmas: xmas ? 1 : 0, lamps });
+  target.current.lamps = lamps;
   target.current.sun = sun;
   target.current.xmas = xmas ? 1 : 0;
   useFrame((_, dt) => {
@@ -98,9 +99,17 @@ function TimeDriver({ env, sun, xmas }: { env: { current: Env }; sun: number; xm
     e.xmas += (t.xmas - e.xmas) * (1 - Math.exp(-dt * 2.6));
     if (Math.abs(e.sun - t.sun) < 0.002) e.sun = t.sun;
     if (Math.abs(e.xmas - t.xmas) < 0.002) e.xmas = t.xmas;
+    const kl = 1 - Math.exp(-dt * 4.5);
+    e.ln += ((t.lamps.n ? 1 : 0) - e.ln) * kl;
+    e.lf += ((t.lamps.f ? 1 : 0) - e.lf) * kl;
+    e.ld += ((t.lamps.d ? 1 : 0) - e.ld) * kl;
+    e.lit = (e.ln + e.lf + e.ld) / 3;
   });
   return null;
 }
+
+export type Lamps = { n: boolean; f: boolean; d: boolean };
+const LAMP_NAMES: Record<keyof Lamps, string> = { n: "Nightstand lamp", f: "Floor lamp", d: "Desk lamp" };
 
 function Hover({ on }: { on: boolean }) {
   useCursor(on);
@@ -119,9 +128,10 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
   // where the camera begins once the video ends (just inside the window, looking at the wardrobe)
   const handoff = useRef<Handoff>({ look: [0.8, 3.0, 0], skip: shouldSkipIntro() });
   const [hover, setHover] = useState<SectionKey | null>(null);
-  // the desk lamp: it is off (and the desk dark) every time the storage box arrives
-  const [lampOn, setLampOn] = useState(false);
-  useEffect(() => { if (focus === "work") setLampOn(false); }, [focus]);
+  // three lamps light the room; the room starts dark and the visitor switches them on
+  const [lamps, setLamps] = useState<Lamps>({ n: false, f: false, d: false });
+  const [touched, setTouched] = useState(false);
+  const toggle = (k: keyof Lamps) => { setTouched(true); setLamps((l) => ({ ...l, [k]: !l[k] })); };
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
   // jewelry box and storage box lids: swing open first, then the panel opens
@@ -150,7 +160,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         camera={{ fov: 32, near: 0.1, far: 600, position: [15, 12.6, 15] }}
       >
         <LightRig env={env} />
-        <TimeDriver env={env} sun={sun} xmas={xmas} />
+        <TimeDriver env={env} sun={sun} xmas={xmas} lamps={lamps} />
 
         <CameraRig
           go={go}
@@ -161,7 +171,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         />
         {fontsReady && (
           <>
-            <Bedroom env={env} lampOn={lampOn} onLamp={() => setLampOn((v) => !v)} dark={focus === "work" && !lampOn} />
+            <Bedroom env={env} lamps={lamps} onLamp={toggle} />
             <City env={env} />
             <Christmas env={env} />
             <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} workLive={workLive} onFolder={onFolder} />
@@ -183,14 +193,16 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
           </>
         )}
       </Canvas>
-      <button
-        className="lab hint-lamp"
-        style={{ opacity: focus === "work" && !lampOn ? 1 : 0, pointerEvents: focus === "work" && !lampOn ? "auto" : "none" }}
-        tabIndex={focus === "work" && !lampOn ? 0 : -1}
-        onClick={() => setLampOn(true)}
-      >
-        Tap the lamp to turn on the light
-      </button>
+      <div className={"lamps" + (go && (idle || focus !== null) ? " show" : "") + (touched ? "" : " nudge")} role="group" aria-label="Lights">
+        {(Object.keys(LAMP_NAMES) as (keyof Lamps)[]).map((k) => (
+          <button key={k} className={"lampbtn" + (lamps[k] ? " on" : "")} aria-pressed={lamps[k]} aria-label={LAMP_NAMES[k]} title={LAMP_NAMES[k]} onClick={() => toggle(k)}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9 21h6M10 18h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill={lamps[k] ? "#ffd24a" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        ))}
+        <span className="lamptxt">{touched ? "lights" : "turn on the lights"}</span>
+      </div>
       <div className="hint" style={{ opacity: active ? 0.55 : 0 }}>Tap an object in the wardrobe</div>
     </div>
   );

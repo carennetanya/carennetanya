@@ -125,11 +125,29 @@ function Bed() {
   );
 }
 
-function Nightstand({ env }: { env: EnvRef }) {
+/** Makes the lamp parts inside it clickable: pointer cursor on hover, and a click flips the switch. */
+function Tap({ onToggle, children, hit }: { onToggle: () => void; children: React.ReactNode; hit?: { size: [number, number, number]; pos: [number, number, number] } }) {
+  const [hover, setHover] = useState(false);
+  useCursor(hover);
+  return (
+    <group
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); }}
+      onPointerOut={() => setHover(false)}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+    >
+      {children}
+      {hit && (
+        <mesh position={hit.pos}><boxGeometry args={hit.size} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
+      )}
+    </group>
+  );
+}
+
+function Nightstand({ env, onToggle }: { env: EnvRef; onToggle: () => void }) {
   const shade = useRef<THREE.MeshStandardMaterial>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame(() => {
-    const k = lampK(env.current);
+    const e = env.current, k = e.ln * (1 - 0.95 * e.sun);
     if (shade.current) shade.current.emissiveIntensity = 0.9 * k;
     if (light.current) light.current.intensity = 5 * k;
   });
@@ -141,12 +159,14 @@ function Nightstand({ env }: { env: EnvRef }) {
       <Sphere r={0.05} p={[0, 1.15, 0.56]} c="#8a6a48" />
       <Sphere r={0.05} p={[0, 0.5, 0.56]} c="#8a6a48" />
       {/* lamp */}
-      <Cyl r={0.18} h={0.08} p={[0, 1.54, 0.05]} c="#f2c14e" />
-      <Cyl r={0.035} h={0.55} p={[0, 1.85, 0.05]} c="#f2c14e" />
-      <mesh position={[0, 2.35, 0.05]}>
-        <cylinderGeometry args={[0.24, 0.4, 0.5, 24, 1, true]} />
-        <meshStandardMaterial ref={shade} color="#ffe7bd" emissive="#ffd08a" emissiveIntensity={0} side={THREE.DoubleSide} />
-      </mesh>
+      <Tap onToggle={onToggle} hit={{ size: [0.9, 1.3, 0.9], pos: [0, 2.0, 0.05] }}>
+        <Cyl r={0.18} h={0.08} p={[0, 1.54, 0.05]} c="#f2c14e" />
+        <Cyl r={0.035} h={0.55} p={[0, 1.85, 0.05]} c="#f2c14e" />
+        <mesh position={[0, 2.35, 0.05]}>
+          <cylinderGeometry args={[0.24, 0.4, 0.5, 24, 1, true]} />
+          <meshStandardMaterial ref={shade} color="#ffe7bd" emissive="#ffd08a" emissiveIntensity={0} side={THREE.DoubleSide} />
+        </mesh>
+      </Tap>
       <pointLight ref={light} position={[0, 2.3, 0.2]} intensity={0} distance={7} decay={1.6} color="#ffd9a0" />
       {/* alarm clock + book */}
       <Box s={[0.4, 0.26, 0.18]} p={[0.35, 1.66, 0.2]} c="#e8504a" />
@@ -268,36 +288,12 @@ function DeskLamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
         <planeGeometry args={[3.4, 2.4]} />
         <meshBasicMaterial ref={pool} map={poolTex} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 0.65, 0]} visible={false}><boxGeometry args={[0.9, 1.5, 0.9]} /></mesh>
+      <mesh position={[0, 0.65, 0]}><boxGeometry args={[0.9, 1.5, 0.9]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} /></mesh>
     </group>
   );
 }
 
-/** A soft dark veil that hangs in front of the desk while the lamp is off and fades away when it is switched on. */
-function Veil({ dark }: { dark: boolean }) {
-  const m = useRef<THREE.MeshBasicMaterial>(null);
-  const tex = useMemo(() => canvasTex(256, 128, (g, w, h) => {
-    g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-    g.save(); g.translate(w / 2, h / 2); g.scale(1, h / w);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
-    r.addColorStop(0, "#ffffff"); r.addColorStop(0.55, "#ffffff"); r.addColorStop(1, "#000000");
-    g.fillStyle = r; g.fillRect(-w, -w, w * 2, w * 2);
-    g.restore();
-  }), []);
-  useFrame((_, dt) => {
-    if (!m.current) return;
-    const t = dark ? 0.86 : 0;
-    m.current.opacity += (t - m.current.opacity) * Math.min(1, dt * (dark ? 2.5 : 2.2));
-  });
-  return (
-    <mesh position={[0.1, 3.0, 1.05]} renderOrder={20} raycast={() => null}>
-      <planeGeometry args={[12, 6]} />
-      <meshBasicMaterial ref={m} color="#04050c" alphaMap={tex} transparent opacity={0} depthWrite={false} toneMapped={false} />
-    </mesh>
-  );
-}
-
-function Desk({ env, lampOn, onLamp, dark }: { env: EnvRef; lampOn: boolean; onLamp: () => void; dark: boolean }) {
+function Desk({ env, lampOn, onLamp }: { env: EnvRef; lampOn: boolean; onLamp: () => void }) {
   const x = 9.6;
   const codeTex = useMemo(() => canvasTex(512, 318, paintCode), []);
   const screen = useRef<THREE.MeshBasicMaterial>(null);
@@ -319,7 +315,6 @@ function Desk({ env, lampOn, onLamp, dark }: { env: EnvRef; lampOn: boolean; onL
         <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} map={codeTex} color="#000000" /></mesh>
       </group>
       <DeskLamp on={lampOn} onToggle={onLamp} />
-      <Veil dark={dark} />
       {/* mug */}
       <Cyl r={0.12} h={0.22} p={[-1.4, 2.68, 0.45]} c="#fbf4e6" />
       {/* chair */}
@@ -402,7 +397,7 @@ function RoomLight({ env }: { env: EnvRef }) {
   const l = useRef<THREE.PointLight>(null);
   const bulb = useRef<THREE.MeshBasicMaterial>(null);
   useFrame(() => {
-    const k = lampK(env.current);
+    const e = env.current, k = e.lit * (1 - 0.95 * e.sun);
     if (l.current) l.current.intensity = 95 * k;
     if (bulb.current) bulb.current.color.set("#ffe7b8").multiplyScalar(k);
   });
@@ -415,22 +410,24 @@ function RoomLight({ env }: { env: EnvRef }) {
   );
 }
 
-function FloorLamp({ env }: { env: EnvRef }) {
+function FloorLamp({ env, onToggle }: { env: EnvRef; onToggle: () => void }) {
   const shade = useRef<THREE.MeshStandardMaterial>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame(() => {
-    const k = lampK(env.current);
+    const e = env.current, k = e.lf * (1 - 0.95 * e.sun);
     if (shade.current) shade.current.emissiveIntensity = 0.7 * k;
     if (light.current) light.current.intensity = 5.5 * k;
   });
   return (
     <group position={[6.6, 0, -0.1]}>
-      <Cyl r={0.35} h={0.08} p={[0, 0.04, 0]} c="#14182b" />
-      <Cyl r={0.03} h={4.6} p={[0, 2.35, 0]} c="#14182b" />
-      <mesh position={[0, 4.75, 0]}>
-        <cylinderGeometry args={[0.35, 0.55, 0.65, 24, 1, true]} />
-        <meshStandardMaterial ref={shade} color="#fff3d6" emissive="#ffe2a8" emissiveIntensity={0} side={THREE.DoubleSide} />
-      </mesh>
+      <Tap onToggle={onToggle} hit={{ size: [1.3, 5.4, 1.3], pos: [0, 2.7, 0] }}>
+        <Cyl r={0.35} h={0.08} p={[0, 0.04, 0]} c="#14182b" />
+        <Cyl r={0.03} h={4.6} p={[0, 2.35, 0]} c="#14182b" />
+        <mesh position={[0, 4.75, 0]}>
+          <cylinderGeometry args={[0.35, 0.55, 0.65, 24, 1, true]} />
+          <meshStandardMaterial ref={shade} color="#fff3d6" emissive="#ffe2a8" emissiveIntensity={0} side={THREE.DoubleSide} />
+        </mesh>
+      </Tap>
       <pointLight ref={light} position={[0, 4.6, 0.4]} intensity={0} distance={8} decay={1.6} color="#ffe2b0" />
     </group>
   );
@@ -447,7 +444,7 @@ function Plant({ p }: { p: V3 }) {
   );
 }
 
-export default function Bedroom({ env, lampOn, onLamp, dark }: { env: EnvRef; lampOn: boolean; onLamp: () => void; dark: boolean }) {
+export default function Bedroom({ env, lamps, onLamp }: { env: EnvRef; lamps: { n: boolean; f: boolean; d: boolean }; onLamp: (k: "n" | "f" | "d") => void }) {
   const reg = useWorld(env);
   const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, DEPTH / 4), []);
   const paper = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), ROOM_W / 4, WALL_H / 4), []);
@@ -519,8 +516,8 @@ export default function Bedroom({ env, lampOn, onLamp, dark }: { env: EnvRef; la
       </mesh>
 
       <Bed />
-      <Nightstand env={env} />
-      <Desk env={env} lampOn={lampOn} onLamp={onLamp} dark={dark} />
+      <Nightstand env={env} onToggle={() => onLamp("n")} />
+      <Desk env={env} lampOn={lamps.d} onLamp={() => onLamp("d")} />
       <Window env={env} />
       <FairyLights env={env} />
 
@@ -537,7 +534,7 @@ export default function Bedroom({ env, lampOn, onLamp, dark }: { env: EnvRef; la
       <Soft s={[1.3, 0.7, 1.3]} p={[7.2, 1.25, 3.2]} c="#2fc3d8" r={0.35} rot={[0.1, 0.5, 0]} />
       <Plant p={[13.6, 0, 0.1]} />
       <Plant p={[-12.4, 0, 0.0]} />
-      <FloorLamp env={env} />
+      <FloorLamp env={env} onToggle={() => onLamp("f")} />
     </group>
   );
 }

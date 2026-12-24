@@ -24,10 +24,16 @@ export type Env = {
   flood: number; // warm light spilling out of the opened window
   sun: number;   // 0 = night, 1 = full daylight (driven by Real time mode)
   xmas: number;  // 0..1, Christmas decorations and coloured lights
+  ln: number;    // 0..1, nightstand lamp switched on
+  lf: number;    // 0..1, floor lamp switched on
+  ld: number;    // 0..1, desk lamp switched on
+  lit: number;   // 0..1, how much of the room is lit (the lamps share it equally; daylight lights it all)
 };
-export const createEnv = (): Env => ({ world: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0, sun: 0, xmas: 0 });
+export const createEnv = (): Env => ({ world: 0, lamps: 0, bulbs: 0, day: 0, sash: 0, flood: 0, sun: 0, xmas: 0, ln: 0, lf: 0, ld: 0, lit: 0 });
 /** Lamps and fairy lights only glow when it is dark. */
 export const lampK = (e: Env) => e.lamps * (1 - 0.95 * e.sun);
+/** Ambient room brightness: a faint moonlit floor when every lamp is off, full brightness with all three on. */
+export const roomK = (e: Env) => 0.14 + 0.86 * Math.max(e.lit, e.sun);
 export const bulbK = (e: Env) => e.bulbs * (1 - 0.85 * e.sun);
 
 /** Daylight 0..1 for a local clock hour: dark until ~6, up by ~7:30, down again from ~17:30 to ~19:30. */

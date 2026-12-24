@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import type { EnvRef } from "@/lib/types";
+import { roomK, type EnvRef } from "@/lib/types";
 
 /*
  * Christmas mode decorations: a tree and presents beside the wardrobe, a garland along its top,
@@ -202,7 +202,7 @@ function Stockings() {
 
 function Glowlight({ env }: { env: EnvRef }) {
   const l = useRef<THREE.PointLight>(null);
-  useFrame(() => { if (l.current) l.current.intensity = 16 * env.current.xmas; });
+  useFrame(() => { if (l.current) l.current.intensity = 16 * env.current.xmas * roomK(env.current); });
   return <pointLight ref={l} position={[1.1, 6.6, 3.6]} intensity={0} distance={16} decay={1.5} color="#ffd9a6" />;
 }
 
