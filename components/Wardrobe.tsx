@@ -303,7 +303,7 @@ function IoTParts() {
 const BOX_HOME = new THREE.Vector3(0.5, 0, 0.03);
 const BOX_P1 = new THREE.Vector3(0.8, 0.2, 4.1);
 const BOX_P2 = new THREE.Vector3(7.0, 7.0, 4.4);
-const BOX_DESK = new THREE.Vector3(9.8, 1.03, -0.36);
+const BOX_DESK = new THREE.Vector3(10.4, 1.03, -0.36);
 const FLY_OUT = 1.9, FLY_BACK = 1.4, FLY_WAIT = 0.35;
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -413,7 +413,7 @@ function Work3D({ out, live, onFolder }: { out: boolean; live: boolean; onFolder
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 });
   }, []);
-  const tag = useMemo(() => new THREE.MeshStandardMaterial({ map: canvasTex(240, 96, (g, w, h) => paintTag(g, w, h, "IoT")), roughness: 0.7 }), []);
+  const tag = useMemo(() => new THREE.MeshStandardMaterial({ map: canvasTex(240, 96, (g, w, h) => paintTag(g, w, h, "experiences")), roughness: 0.7 }), []);
   const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2b1f17", roughness: 0.9 }), []);
   let y = 0;
   const sweaters = [0, 1, 2, 3].map((i) => {
@@ -431,13 +431,17 @@ function Work3D({ out, live, onFolder }: { out: boolean; live: boolean; onFolder
         <Box s={[0.94, 0.4, 0.04]} p={[0, 0.2, -0.35]} m={weave} />
         <Box s={[0.04, 0.4, 0.74]} p={[-0.45, 0.2, 0]} m={weave} />
         <Box s={[0.04, 0.4, 0.74]} p={[0.45, 0.2, 0]} m={weave} />
-        <Box s={[0.96, 0.03, 0.76]} p={[0, 0.4, 0]} m={dark} />
+        {/* open rim around the top so the box reads as open once the lid is up */}
+        <Box s={[0.96, 0.03, 0.05]} p={[0, 0.4, 0.355]} m={dark} />
+        <Box s={[0.96, 0.03, 0.05]} p={[0, 0.4, -0.355]} m={dark} />
+        <Box s={[0.05, 0.03, 0.76]} p={[-0.455, 0.4, 0]} m={dark} />
+        <Box s={[0.05, 0.03, 0.76]} p={[0.455, 0.4, 0]} m={dark} />
         <Box s={[0.46, 0.17, 0.012]} p={[0, 0.2, 0.376]} m={tag} />
         <IoTParts />
         <group position={[0, 0.06, 0]}>
           {FOLDERS.map((f, i) => <Folder key={f.k} f={f} i={i} fp={fp} live={live && open} onFolder={onFolder} />)}
         </group>
-        <Hinged open={open} pos={[0, 0.415, -0.37]}>
+        <Hinged open={open} pos={[0, 0.415, -0.37]} angle={2.15}>
           <Box s={[0.98, 0.09, 0.76]} p={[0, 0.045, 0.37]} c="#b98a5a" ro={0.55} />
           <Box s={[0.98, 0.03, 0.03]} p={[0, 0.045, 0.75]} m={dark} />
           <Box s={[0.84, 0.012, 0.62]} p={[0, 0.095, 0.37]} c="#caa070" ro={0.5} />

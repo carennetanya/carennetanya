@@ -596,7 +596,8 @@ export function paintTag(g: G, w: number, h: number, text: string) {
   g.fillStyle = "#f6efe1"; g.fillRect(0, 0, w, h);
   g.strokeStyle = "#14182b"; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
   g.fillStyle = "#14182b"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = "700 " + Math.round(h * 0.5) + "px 'Space Mono',monospace";
+  const size = Math.round(Math.min(h * 0.5, (w - 36) / (text.length * 0.62)));
+  g.font = "700 " + size + "px 'Space Mono',monospace";
   g.fillText(text, w / 2, h / 2 + 2);
 }
 

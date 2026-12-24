@@ -155,13 +155,53 @@ function Nightstand({ env }: { env: EnvRef }) {
   );
 }
 
+/** A dark code editor with a few lines of syntax-coloured code, shown on the laptop screen. */
+function paintCode(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.fillStyle = "#12172b"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#1c2340"; g.fillRect(0, 0, w, 26);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(16 + i * 18, 13, 5, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = "#8d97c4"; g.font = "13px 'Space Mono',monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText("sensor.ino", 84, 14);
+  g.fillStyle = "#171d36"; g.fillRect(0, 26, 38, h - 26);
+  const K = "#ff7ab6", F = "#7ee0ff", S = "#c6f432", N = "#ffb86b", C = "#5f6a9a", T = "#e6e9ff";
+  const code: [string, string][][] = [
+    [["#include ", K], ["<WiFi.h>", S]],
+    [["const int ", K], ["trigPin", T], [" = ", T], ["5", N], [";", T]],
+    [["", T]],
+    [["void ", K], ["setup", F], ["() {", T]],
+    [["  Serial.", T], ["begin", F], ["(", T], ["115200", N], [");", T]],
+    [["  pinMode", F], ["(trigPin, OUTPUT);", T]],
+    [["  WiFi.", T], ["begin", F], ["(ssid, pass);", T]],
+    [["}", T]],
+    [["", T]],
+    [["void ", K], ["loop", F], ["() {", T]],
+    [["  // read distance", C]],
+    [["  float ", K], ["cm = ", T], ["readSonar", F], ["();", T]],
+    [["  if ", K], ["(cm < ", T], ["30", N], [") {", T]],
+    [["    mqtt.", T], ["publish", F], ["(", T], ['"home/door"', S], [");", T]],
+    [["  }", T]],
+    [["  delay", F], ["(", T], ["200", N], [");", T]],
+    [["}", T]],
+  ];
+  g.font = "13px 'Space Mono',monospace";
+  code.forEach((line, i) => {
+    const y = 44 + i * 16.5;
+    g.fillStyle = "#4a5382"; g.textAlign = "right"; g.fillText(String(i + 1), 30, y);
+    g.textAlign = "left";
+    let x = 48;
+    line.forEach(([t, c]) => { g.fillStyle = c; g.fillText(t, x, y); x += g.measureText(t).width; });
+  });
+  g.fillStyle = "#c6f432"; g.fillRect(48 + 8, 44 + 16 * 16.5 - 8, 8, 15);
+}
+
 function Desk({ env }: { env: EnvRef }) {
   const x = 9.6;
+  const codeTex = useMemo(() => canvasTex(512, 318, paintCode), []);
   const screen = useRef<THREE.MeshBasicMaterial>(null);
   const cone = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(() => {
     const k = lampK(env.current);
-    if (screen.current) screen.current.color.set("#bfe9f5").multiplyScalar(k);
+    if (screen.current) screen.current.color.setScalar(k);
     if (cone.current) cone.current.emissiveIntensity = 0.25 * k;
   });
   return (
@@ -175,19 +215,16 @@ function Desk({ env }: { env: EnvRef }) {
       <Box s={[1.1, 0.05, 0.75]} p={[-0.7, 2.6, 0.1]} c="#d5d9e2" ro={0.4} />
       <group position={[-0.7, 2.62, -0.26]} rotation={[-0.2, 0, 0]}>
         <Box s={[1.1, 0.72, 0.04]} p={[0, 0.36, 0]} c="#d5d9e2" ro={0.4} />
-        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} color="#000000" /></mesh>
+        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} map={codeTex} color="#000000" /></mesh>
       </group>
       {/* desk lamp */}
-      <Cyl r={0.2} h={0.06} p={[1.2, 2.6, -0.2]} c="#14182b" />
-      <Box s={[0.05, 0.7, 0.05]} p={[1.2, 2.95, -0.2]} r={[0, 0, 0.15]} c="#14182b" />
-      <mesh position={[1.1, 3.35, -0.1]} rotation={[0.4, 0, 0.3]}>
+      <Cyl r={0.2} h={0.06} p={[-1.55, 2.6, -0.3]} c="#14182b" />
+      <Box s={[0.05, 0.7, 0.05]} p={[-1.55, 2.95, -0.3]} r={[0, 0, 0.15]} c="#14182b" />
+      <mesh position={[-1.65, 3.35, -0.2]} rotation={[0.4, 0, 0.3]}>
         <coneGeometry args={[0.24, 0.3, 20, 1, true]} />
         <meshStandardMaterial ref={cone} color="#c6f432" emissive="#c6f432" emissiveIntensity={0} side={THREE.DoubleSide} />
       </mesh>
-      {/* books + mug */}
-      <Box s={[0.6, 0.12, 0.45]} p={[0.35, 2.63, 0.4]} c="#e8504a" />
-      <Box s={[0.55, 0.12, 0.42]} p={[0.36, 2.75, 0.4]} c="#f7f3ea" />
-      <Box s={[0.5, 0.12, 0.4]} p={[0.35, 2.87, 0.4]} c="#1f3fe0" />
+      {/* mug */}
       <Cyl r={0.12} h={0.22} p={[-1.4, 2.68, 0.45]} c="#fbf4e6" />
       {/* chair */}
       <group position={[0.2, 0, 2.3]} rotation={[0, 0.25, 0]}>
