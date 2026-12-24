@@ -334,3 +334,20 @@ body.modal .lamps{opacity:0;pointer-events:none}
 .lamps.nudge .lampbtn:not(.on){animation:lampHint 1.8s ease-in-out infinite}
 .lamptxt{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);margin-left:4px}
 @keyframes lampHint{0%,100%{box-shadow:0 0 0 0 rgba(255,179,71,0)}50%{box-shadow:0 0 18px 5px rgba(255,179,71,.7)}}
+
+/* ---- Selected work: a kraft envelope on a plain white page ---- */
+#p-work{background:#fff}
+.envstage{position:relative;height:min(58vh,540px);max-width:920px;margin:0 auto;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.envstage:active{cursor:grabbing}
+.envstage canvas{display:block;touch-action:pan-y}
+.envstage.done{height:min(44vh,420px)}
+.envbubble{position:absolute;right:5%;top:4%;width:clamp(100px,17vw,150px);aspect-ratio:1;display:grid;place-items:center;text-align:center;padding:18px;background:#ffe14a;color:var(--ink);border-radius:46% 54% 50% 50%/52% 46% 54% 48%;font:italic 700 clamp(11px,1.7vw,15px)/1.15 var(--body);transform:rotate(8deg);animation:envBob 3.2s ease-in-out infinite;transition:opacity .5s;pointer-events:none}
+.envbubble::after{content:"";position:absolute;left:14%;bottom:-8px;width:22px;height:22px;background:#ffe14a;border-radius:0 0 0 80%;transform:rotate(-20deg)}
+.envscribble{position:absolute;left:5%;bottom:12%;font:italic 700 clamp(13px,2.2vw,20px)/1.05 var(--body);color:var(--ink);transform:rotate(-12deg);pointer-events:none;transition:opacity .5s}
+.envhint{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:700 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;opacity:.5;pointer-events:none;transition:opacity .4s}
+.envstage.done .envbubble,.envstage.done .envscribble{opacity:0}
+@keyframes envBob{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(5deg) translateY(-8px)}}
+.reveal{animation:revealIn .9s cubic-bezier(.2,.8,.2,1) both;padding-top:8px}
+@keyframes revealIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.reveal h2{text-align:left;font-size:clamp(30px,5.4vw,60px);max-width:760px;margin:0 auto;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.envbubble{animation:none}.reveal{animation:none}}

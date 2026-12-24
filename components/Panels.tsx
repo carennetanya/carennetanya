@@ -1,8 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ME } from "@/lib/me";
 import type { SectionKey } from "@/lib/types";
+
+const EnvelopeStage = dynamic(() => import("./EnvelopeStage"), { ssr: false });
 
 export type WorkSub = "folders" | "wins" | "projects" | "campus" | "certs";
 
@@ -148,15 +151,31 @@ function Skills({ active }: { active: boolean }) {
 /* ---------------- Work ---------------- */
 const TILE_COLORS = [["#e8c4a0", "#a8744a"], ["#c9d6e8", "#6f8fb8"], ["#f2b8b0", "#c75a52"], ["#cfe3c4", "#6aa05a"], ["#f4e2a4", "#d3a627"], ["#d9c6ea", "#8a62b3"], ["#b9e1e6", "#3f9fae"], ["#f0c9d8", "#c8628a"]];
 
+/** One page of work: a kraft envelope to spin and open, then the content it holds. */
+function WorkPage({ on, mounted, num, cfg, back, children }: {
+  on: boolean; mounted: boolean; num: string; cfg: { kicker: string; title: string; sub: string; colors: [string, string, string] };
+  back: React.ReactNode; children: React.ReactNode;
+}) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => { if (!mounted) setOpened(false); }, [mounted]);
+  return (
+    <div className={"sub" + (on ? " on" : "")}>
+      {back}
+      <p className="num">{num}</p>
+      {mounted && <EnvelopeStage cfg={cfg} opened={opened} onOpen={() => setOpened(true)} />}
+      {opened && <div className="reveal">{children}</div>}
+    </div>
+  );
+}
+
 function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: (s: WorkSub) => void }) {
   const p = usePanel(active);
   const back = <button className="back" onClick={() => setSub("folders")}>&larr; Back to folders</button>;
   return (
     <section ref={p.ref} className={p.className} id="p-work" aria-label="Selected work">
-      <div className={"sub glow" + (sub === "wins" ? " on" : "")}>
-        {back}
-        <p className="num" style={{ color: "#e65a1f" }}>01 / 04</p>
-        <h2 style={{ color: "#e65a1f" }}>COMPETITIONS &amp; INTERNSHIPS</h2>
+      <WorkPage on={sub === "wins"} mounted={active && sub === "wins"} num="01 / 04" back={back}
+        cfg={{ kicker: "NO. 01", title: "WINS", sub: "Competitions & internships", colors: ["#fbf8f0", "#c6f432", "#1f3fe0"] }}>
+        <h2>Competitions &amp; internships</h2>
         <div className="writ">
           {[
             ["Competition · Year", "Competition name", "Your placement, your team and what you built, in a sentence or two."],
@@ -168,23 +187,22 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
           ))}
         </div>
         <div className="sample">Sample entries &middot; swap in your own</div>
-      </div>
+      </WorkPage>
 
-      <div className={"sub" + (sub === "projects" ? " on" : "")}>
-        {back}
-        <p className="num">02 / 04</p><h2>PROJECTS</h2>
+      <WorkPage on={sub === "projects"} mounted={active && sub === "projects"} num="02 / 04" back={back}
+        cfg={{ kicker: "NO. 02", title: "PROJECTS", sub: "Everything I built", colors: ["#fbf8f0", "#ffd24a", "#14182b"] }}>
+        <h2>Projects</h2>
         <div className="vids">
           {[["Project one", "Web · Next.js"], ["Project two", "IoT · ESP32 + sensors"], ["Project three", "Machine learning · Python"]].map(([t, m]) => (
             <div className="vid" key={t}><div className="scr" /><div className="t"><b>{t}</b><span className="m">{m}</span></div></div>
           ))}
         </div>
         <div className="sample">Sample entries &middot; swap in your own</div>
-      </div>
+      </WorkPage>
 
-      <div className={"sub glow" + (sub === "campus" ? " on" : "")}>
-        {back}
-        <p className="num" style={{ color: "#e65a1f" }}>03 / 04</p>
-        <h2 style={{ color: "#e65a1f" }}>CAMPUS EXPERIENCES</h2>
+      <WorkPage on={sub === "campus"} mounted={active && sub === "campus"} num="03 / 04" back={back}
+        cfg={{ kicker: "NO. 03", title: "CAMPUS", sub: "Campus experiences", colors: ["#fbf8f0", "#c6f432", "#d9281f"] }}>
+        <h2>Campus experiences</h2>
         <div className="writ">
           {[
             ["Organization · Year", "Club or committee", "Your role and what you organised or led."],
@@ -195,11 +213,11 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
           ))}
         </div>
         <div className="sample">Sample entries &middot; swap in your own</div>
-      </div>
+      </WorkPage>
 
-      <div className={"sub" + (sub === "certs" ? " on" : "")}>
-        {back}
-        <p className="num">04 / 04</p><h2>CERTIFICATES</h2>
+      <WorkPage on={sub === "certs"} mounted={active && sub === "certs"} num="04 / 04" back={back}
+        cfg={{ kicker: "NO. 04", title: "CERTS", sub: "All my certificates", colors: ["#fbf8f0", "#1f3fe0", "#ffd24a"] }}>
+        <h2>Certificates</h2>
         <div className="gal"><div className="gal-in">
           {Array.from({ length: 8 }, (_, n) => {
             const c = TILE_COLORS[n % TILE_COLORS.length];
@@ -211,7 +229,7 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
           })}
         </div></div>
         <div className="sample">Sample tiles &middot; swap in your own certificates</div>
-      </div>
+      </WorkPage>
     </section>
   );
 }
