@@ -119,6 +119,9 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
   // where the camera begins once the video ends (just inside the window, looking at the wardrobe)
   const handoff = useRef<Handoff>({ look: [0.8, 3.0, 0], skip: shouldSkipIntro() });
   const [hover, setHover] = useState<SectionKey | null>(null);
+  // the desk lamp: it is off (and the desk dark) every time the storage box arrives
+  const [lampOn, setLampOn] = useState(false);
+  useEffect(() => { if (focus === "work") setLampOn(false); }, [focus]);
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
   // jewelry box and storage box lids: swing open first, then the panel opens
@@ -158,7 +161,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         />
         {fontsReady && (
           <>
-            <Bedroom env={env} />
+            <Bedroom env={env} lampOn={lampOn} onLamp={() => setLampOn((v) => !v)} dark={focus === "work" && !lampOn} />
             <City env={env} />
             <Christmas env={env} />
             <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} workLive={workLive} onFolder={onFolder} />
@@ -180,6 +183,14 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
           </>
         )}
       </Canvas>
+      <button
+        className="lab hint-lamp"
+        style={{ opacity: focus === "work" && !lampOn ? 1 : 0, pointerEvents: focus === "work" && !lampOn ? "auto" : "none" }}
+        tabIndex={focus === "work" && !lampOn ? 0 : -1}
+        onClick={() => setLampOn(true)}
+      >
+        Tap the lamp to turn on the light
+      </button>
       <div className="hint" style={{ opacity: active ? 0.55 : 0 }}>Tap an object in the wardrobe</div>
     </div>
   );

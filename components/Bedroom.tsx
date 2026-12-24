@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox, useCursor } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Box, Cyl } from "./Wardrobe";
 import { bulbK, lampK, type EnvRef } from "@/lib/types";
@@ -194,15 +194,116 @@ function paintCode(g: CanvasRenderingContext2D, w: number, h: number) {
   g.fillStyle = "#c6f432"; g.fillRect(48 + 8, 44 + 16 * 16.5 - 8, 8, 15);
 }
 
-function Desk({ env }: { env: EnvRef }) {
+/** A black gooseneck desk lamp with a dome shade, a glowing bulb and a push button on its base. */
+function DeskLamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const [hover, setHover] = useState(false);
+  useCursor(hover);
+  const k = useRef(0);
+  const inner = useRef<THREE.MeshStandardMaterial>(null);
+  const bulb = useRef<THREE.MeshBasicMaterial>(null);
+  const btn = useRef<THREE.MeshStandardMaterial>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const pool = useRef<THREE.MeshBasicMaterial>(null);
+  const poolTex = useMemo(() => canvasTex(256, 256, paintGlow), []);
+  const neck = useMemo(() => new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(-0.02, 0.45, 0), new THREE.Vector3(-0.2, 0.82, 0),
+    new THREE.Vector3(-0.16, 1.12, 0), new THREE.Vector3(0.02, 1.27, 0),
+  ]), []);
+  useFrame((_, dt) => {
+    k.current += ((on ? 1 : 0) - k.current) * Math.min(1, dt * 7);
+    const v = k.current;
+    if (inner.current) inner.current.emissiveIntensity = 0.05 + 1.5 * v;
+    if (bulb.current) bulb.current.color.setRGB(0.35 + 0.65 * v, 0.3 + 0.62 * v, 0.2 + 0.3 * v);
+    if (btn.current) btn.current.emissiveIntensity = (hover ? 1.4 : 0.8) * (on ? 1 : 0.55);
+    if (light.current) light.current.intensity = 9 * v;
+    if (pool.current) pool.current.opacity = 0.55 * v;
+  });
+  const black = { color: "#15161c", roughness: 0.38, metalness: 0.35 } as const;
+  return (
+    <group
+      position={[-1.55, 2.57, -0.3]}
+      rotation={[0, -0.35, 0]}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); }}
+      onPointerOut={() => setHover(false)}
+      onClick={(e) => { e.stopPropagation(); onToggle(); }}
+    >
+      {/* base: a low round disc with a bevelled top */}
+      <mesh castShadow receiveShadow position={[0, 0.035, 0]}>
+        <cylinderGeometry args={[0.23, 0.27, 0.07, 40]} />
+        <meshStandardMaterial {...black} />
+      </mesh>
+      <mesh position={[0, 0.075, 0]}><cylinderGeometry args={[0.07, 0.1, 0.05, 24]} /><meshStandardMaterial {...black} /></mesh>
+      {/* the push button on the front of the base */}
+      <group position={[0.02, 0.05, 0.255]} rotation={[Math.PI / 2 - 0.25, 0, 0]}>
+        <mesh><cylinderGeometry args={[0.06, 0.06, 0.03, 24]} /><meshStandardMaterial color="#2a2c36" roughness={0.4} metalness={0.5} /></mesh>
+        <mesh position={[0, 0.02, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 0.025, 24]} />
+          <meshStandardMaterial ref={btn} color={on ? "#5aff9a" : "#ff5a4d"} emissive={on ? "#5aff9a" : "#ff5a4d"} emissiveIntensity={0.8} toneMapped={false} />
+        </mesh>
+      </group>
+      {/* gooseneck */}
+      <mesh castShadow><tubeGeometry args={[neck, 40, 0.028, 10, false]} /><meshStandardMaterial {...black} /></mesh>
+      <mesh position={[0, 0.12, 0]}><sphereGeometry args={[0.045, 16, 12]} /><meshStandardMaterial {...black} /></mesh>
+      {/* swivel joint, then the head: a dome shade on a short barrel */}
+      <group position={[0.02, 1.27, 0]}>
+        <mesh><sphereGeometry args={[0.05, 16, 12]} /><meshStandardMaterial {...black} /></mesh>
+        <group rotation={[0, 0, 1.15]} position={[0.02, 0.02, 0]}>
+          <mesh position={[0, 0.3, 0]} castShadow><cylinderGeometry args={[0.1, 0.1, 0.26, 28]} /><meshStandardMaterial {...black} /></mesh>
+          <mesh castShadow>
+            <sphereGeometry args={[0.31, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial {...black} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.31, 0.012, 10, 40]} /><meshStandardMaterial {...black} /></mesh>
+          {/* inside of the shade glows orange */}
+          <mesh scale={[0.955, 0.955, 0.955]}>
+            <sphereGeometry args={[0.31, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial ref={inner} color="#6b3b12" emissive="#ff9a2e" emissiveIntensity={0.05} side={THREE.BackSide} />
+          </mesh>
+          <mesh position={[0, -0.01, 0]}><sphereGeometry args={[0.105, 20, 14]} /><meshBasicMaterial ref={bulb} color="#6b5a3a" toneMapped={false} /></mesh>
+          <pointLight ref={light} position={[0, -0.12, 0]} intensity={0} distance={7} decay={1.5} color="#ffc27a" />
+        </group>
+      </group>
+      {/* the warm pool of light on the desk, and an invisible larger hit area for easy tapping */}
+      <mesh position={[0.9, 0.012, 0.1]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <planeGeometry args={[3.4, 2.4]} />
+        <meshBasicMaterial ref={pool} map={poolTex} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.65, 0]} visible={false}><boxGeometry args={[0.9, 1.5, 0.9]} /></mesh>
+    </group>
+  );
+}
+
+/** A soft dark veil that hangs in front of the desk while the lamp is off and fades away when it is switched on. */
+function Veil({ dark }: { dark: boolean }) {
+  const m = useRef<THREE.MeshBasicMaterial>(null);
+  const tex = useMemo(() => canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+    g.save(); g.translate(w / 2, h / 2); g.scale(1, h / w);
+    const r = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    r.addColorStop(0, "#ffffff"); r.addColorStop(0.55, "#ffffff"); r.addColorStop(1, "#000000");
+    g.fillStyle = r; g.fillRect(-w, -w, w * 2, w * 2);
+    g.restore();
+  }), []);
+  useFrame((_, dt) => {
+    if (!m.current) return;
+    const t = dark ? 0.86 : 0;
+    m.current.opacity += (t - m.current.opacity) * Math.min(1, dt * (dark ? 2.5 : 2.2));
+  });
+  return (
+    <mesh position={[0.1, 3.0, 1.05]} renderOrder={20} raycast={() => null}>
+      <planeGeometry args={[12, 6]} />
+      <meshBasicMaterial ref={m} color="#04050c" alphaMap={tex} transparent opacity={0} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Desk({ env, lampOn, onLamp, dark }: { env: EnvRef; lampOn: boolean; onLamp: () => void; dark: boolean }) {
   const x = 9.6;
   const codeTex = useMemo(() => canvasTex(512, 318, paintCode), []);
   const screen = useRef<THREE.MeshBasicMaterial>(null);
-  const cone = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(() => {
     const k = lampK(env.current);
     if (screen.current) screen.current.color.setScalar(k);
-    if (cone.current) cone.current.emissiveIntensity = 0.25 * k;
   });
   return (
     <group position={[x, 0, 0]}>
@@ -217,13 +318,8 @@ function Desk({ env }: { env: EnvRef }) {
         <Box s={[1.1, 0.72, 0.04]} p={[0, 0.36, 0]} c="#d5d9e2" ro={0.4} />
         <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} map={codeTex} color="#000000" /></mesh>
       </group>
-      {/* desk lamp */}
-      <Cyl r={0.2} h={0.06} p={[-1.55, 2.6, -0.3]} c="#14182b" />
-      <Box s={[0.05, 0.7, 0.05]} p={[-1.55, 2.95, -0.3]} r={[0, 0, 0.15]} c="#14182b" />
-      <mesh position={[-1.65, 3.35, -0.2]} rotation={[0.4, 0, 0.3]}>
-        <coneGeometry args={[0.24, 0.3, 20, 1, true]} />
-        <meshStandardMaterial ref={cone} color="#c6f432" emissive="#c6f432" emissiveIntensity={0} side={THREE.DoubleSide} />
-      </mesh>
+      <DeskLamp on={lampOn} onToggle={onLamp} />
+      <Veil dark={dark} />
       {/* mug */}
       <Cyl r={0.12} h={0.22} p={[-1.4, 2.68, 0.45]} c="#fbf4e6" />
       {/* chair */}
@@ -351,7 +447,7 @@ function Plant({ p }: { p: V3 }) {
   );
 }
 
-export default function Bedroom({ env }: { env: EnvRef }) {
+export default function Bedroom({ env, lampOn, onLamp, dark }: { env: EnvRef; lampOn: boolean; onLamp: () => void; dark: boolean }) {
   const reg = useWorld(env);
   const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, DEPTH / 4), []);
   const paper = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), ROOM_W / 4, WALL_H / 4), []);
@@ -424,7 +520,7 @@ export default function Bedroom({ env }: { env: EnvRef }) {
 
       <Bed />
       <Nightstand env={env} />
-      <Desk env={env} />
+      <Desk env={env} lampOn={lampOn} onLamp={onLamp} dark={dark} />
       <Window env={env} />
       <FairyLights env={env} />
 
