@@ -6,8 +6,8 @@ import { useFrame } from "@react-three/fiber";
 import type { Handoff, IntroState, SectionKey } from "@/lib/types";
 
 /*
- * Camera move after the prologue: the camera is inside the bedroom, just past the window, looking
- * across the room. It glides to the home framing of the wardrobe, turning smoothly to face it,
+ * Camera move after the intro: the camera starts high in a front corner of the bedroom, looking down
+ * diagonally at the wardrobe. It glides down to the home framing, turning smoothly to face it,
  * and about a second in the second door swings open (see Wardrobe.tsx).
  */
 
@@ -15,8 +15,11 @@ const V = THREE.Vector3;
 const TAN = Math.tan((32 / 2) * (Math.PI / 180)); // vertical fov 32deg
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const GLIDE = 3.4;
+const GLIDE = 4.4;
 const END_ELEVATION = 0.08;
+/** Where the camera starts once the intro is over: high and off to one side, a diagonal look down at the wardrobe. */
+export const START_POS: [number, number, number] = [15, 12.6, 15];
+export const START_LOOK: [number, number, number] = [0.8, 3.0, 0];
 const _q = new THREE.Quaternion();
 
 const itemLook: Record<SectionKey, [number, number, number]> = {
@@ -87,9 +90,9 @@ export default function CameraRig({
   useFrame(({ clock, camera, size, pointer }, delta) => {
     const c = s.current;
     if (c.mode === "wait" && !go) {
-      // the intro video is on screen: wait just inside the window, looking at the wardrobe
-      camera.position.set(9.6, 5.0, 3.4);
-      camera.lookAt(-4, 3.6, 7);
+      // the intro is on screen: wait high up in a front corner of the room, looking down at the wardrobe
+      camera.position.set(START_POS[0], START_POS[1], START_POS[2]);
+      camera.lookAt(START_LOOK[0], START_LOOK[1], START_LOOK[2]);
       return;
     }
     const now = clock.elapsedTime;

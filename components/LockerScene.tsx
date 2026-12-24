@@ -116,7 +116,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
   const fontsReady = useFonts();
   const intro = useRef<IntroState>({ start: -1 });
   // where the camera begins once the video ends (just inside the window, looking at the wardrobe)
-  const handoff = useRef<Handoff>({ look: [-4, 3.6, 7], skip: shouldSkipIntro() });
+  const handoff = useRef<Handoff>({ look: [0.8, 3.0, 0], skip: shouldSkipIntro() });
   const [hover, setHover] = useState<SectionKey | null>(null);
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
@@ -143,7 +143,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
         flat
         frameloop={go ? "always" : "demand"}
         dpr={[1, 2]}
-        camera={{ fov: 32, near: 0.1, far: 600, position: [9.6, 5.0, 3.4] }}
+        camera={{ fov: 32, near: 0.1, far: 600, position: [15, 12.6, 15] }}
       >
         <LightRig env={env} />
         <TimeDriver env={env} sun={sun} xmas={xmas} />
