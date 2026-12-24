@@ -163,7 +163,14 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
       {back}
       <p className="num">{num}</p>
       {mounted && <EnvelopeStage cfg={cfg} opened={opened} onOpen={() => setOpened(true)} />}
-      {opened && <div className="reveal">{children}</div>}
+      {opened && (
+        <div className="kraft">
+          <i className="kr-tab" aria-hidden="true" />
+          <div className="kr-label" aria-hidden="true"><small>PORTFOLIO · 2026</small><b>CAREN</b><span>{cfg.title} · {cfg.sub}</span></div>
+          {children}
+          <i className="kr-btn" aria-hidden="true" />
+        </div>
+      )}
     </div>
   );
 }
