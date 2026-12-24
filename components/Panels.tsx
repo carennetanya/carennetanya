@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ME } from "@/lib/me";
 import type { SectionKey } from "@/lib/types";
 
-export type WorkSub = "folders" | "design" | "photo" | "video" | "write";
+export type WorkSub = "folders" | "wins" | "projects" | "campus" | "certs";
 
 /** Fades a panel in/out while keeping it out of the layout when closed. */
 function usePanel(active: boolean) {
@@ -153,67 +153,64 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
   const back = <button className="back" onClick={() => setSub("folders")}>&larr; Back to folders</button>;
   return (
     <section ref={p.ref} className={p.className} id="p-work" aria-label="Selected work">
-      <div className={"sub" + (sub === "folders" ? " on" : "")}>
-        <div className="wrap" style={{ paddingTop: 20 }}><div>
-          <div className="eyebrow" style={{ textAlign: "center", marginBottom: 10 }}>Selected work &middot; choose a folder</div>
-          <div className="folders">
-            <div className="burst" aria-hidden="true" />
-            <button className="fold f-video" onClick={() => setSub("video")}><span>VIDEO<i>Film &amp; motion</i></span></button>
-            <button className="fold f-photo" onClick={() => setSub("photo")}><span>PHOTO<br />GRAPH<i>Photography</i></span></button>
-            <button className="fold f-design" onClick={() => setSub("design")}><span>DESIGN<i>Posters &amp; branding</i></span></button>
-            <button className="fold f-write" onClick={() => setSub("write")}><span>WRITING<i>Essays &amp; notes</i></span></button>
-          </div>
-          </div></div>
-      </div>
-
-      <div className={"sub" + (sub === "design" ? " on" : "")}>
+      <div className={"sub glow" + (sub === "wins" ? " on" : "")}>
         {back}
-        <p className="num">01 / 04</p><h2>POSTERS</h2>
-        <div className="posters">
-          <div className="poster pa">Green<br />Apple</div>
-          <div className="poster pb"><small>Happy New Year</small>Happy New Year</div>
-          <div className="poster pc">Stream<br />Now</div>
+        <p className="num" style={{ color: "#e65a1f" }}>01 / 04</p>
+        <h2 style={{ color: "#e65a1f" }}>COMPETITIONS &amp; INTERNSHIPS</h2>
+        <div className="writ">
+          {[
+            ["Competition · Year", "Competition name", "Your placement, your team and what you built, in a sentence or two."],
+            ["Competition · Year", "Another competition", "What the challenge was and how your team won or placed."],
+            ["Internship · Year", "Company, role", "What you worked on, the stack you used and what you shipped."],
+            ["Internship · Year", "Another internship", "Your responsibilities and what you learned there."],
+          ].map(([e, t, b], i) => (
+            <article key={i}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
+          ))}
         </div>
-        <div className="sample">Sample artwork &middot; swap in your own images</div>
+        <div className="sample">Sample entries &middot; swap in your own</div>
       </div>
 
-      <div className={"sub" + (sub === "photo" ? " on" : "")}>
+      <div className={"sub" + (sub === "projects" ? " on" : "")}>
         {back}
-        <p className="num">02 / 04</p><h2>GALLERY</h2>
-        <div className="gal"><div className="gal-in">
-          {Array.from({ length: 10 }, (_, n) => {
-            const c = TILE_COLORS[n % TILE_COLORS.length];
-            return <div key={n} className={n === 3 ? "big" : ""} style={{ background: `linear-gradient(${120 + n * 25}deg,${c[0]},${c[1]})` }} />;
-          })}
-        </div></div>
-        <div className="sample">Sample colour tiles &middot; swap in your own photos</div>
-      </div>
-
-      <div className={"sub" + (sub === "video" ? " on" : "")}>
-        {back}
-        <p className="num">03 / 04</p><h2>FILMS</h2>
+        <p className="num">02 / 04</p><h2>PROJECTS</h2>
         <div className="vids">
-          {[["Night Market", "02:14 · short film"], ["Signal Lost", "00:45 · character promo"], ["Morning Brew", "01:30 · brand film"]].map(([t, m]) => (
+          {[["Project one", "Web · Next.js"], ["Project two", "IoT · ESP32 + sensors"], ["Project three", "Machine learning · Python"]].map(([t, m]) => (
             <div className="vid" key={t}><div className="scr" /><div className="t"><b>{t}</b><span className="m">{m}</span></div></div>
           ))}
         </div>
-        <div className="sample">Sample entries</div>
+        <div className="sample">Sample entries &middot; swap in your own</div>
       </div>
 
-      <div className={"sub glow" + (sub === "write" ? " on" : "")}>
+      <div className={"sub glow" + (sub === "campus" ? " on" : "")}>
         {back}
-        <p className="num" style={{ color: "#e65a1f" }}>04 / 04</p>
-        <h2 style={{ color: "#e65a1f" }}>WRITING</h2>
+        <p className="num" style={{ color: "#e65a1f" }}>03 / 04</p>
+        <h2 style={{ color: "#e65a1f" }}>CAMPUS EXPERIENCES</h2>
         <div className="writ">
           {[
-            ["Essay · 6 min", "Notes on slow mornings", "A short piece on why the first hour of the day shapes everything after it, with a few small rituals worth stealing."],
-            ["Case study · 9 min", "Rebuilding a brand in a week", "How a tiny cafe went from three logos to one system, and what I would do differently next time."],
-            ["Column · 4 min", "Tools I stopped using", "A list of apps I deleted this year and the single habit that replaced each one."],
-          ].map(([e, t, b]) => (
-            <article key={t}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
+            ["Organization · Year", "Club or committee", "Your role and what you organised or led."],
+            ["Event · Year", "Campus event", "What the event was and what your part in it was."],
+            ["Assistantship · Year", "Lab or class assistant", "What you helped teach or build, and for whom."],
+          ].map(([e, t, b], i) => (
+            <article key={i}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
           ))}
         </div>
-        <div className="sample">Sample entries</div>
+        <div className="sample">Sample entries &middot; swap in your own</div>
+      </div>
+
+      <div className={"sub" + (sub === "certs" ? " on" : "")}>
+        {back}
+        <p className="num">04 / 04</p><h2>CERTIFICATES</h2>
+        <div className="gal"><div className="gal-in">
+          {Array.from({ length: 8 }, (_, n) => {
+            const c = TILE_COLORS[n % TILE_COLORS.length];
+            return (
+              <div key={n} style={{ background: `linear-gradient(${120 + n * 25}deg,${c[0]},${c[1]})`, display: "grid", placeItems: "center", textAlign: "center", padding: 10, fontFamily: "var(--mono)", fontSize: 11, color: "#14182b" }}>
+                Certificate {n + 1}
+              </div>
+            );
+          })}
+        </div></div>
+        <div className="sample">Sample tiles &middot; swap in your own certificates</div>
       </div>
     </section>
   );

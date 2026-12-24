@@ -309,12 +309,12 @@ const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 
 /* ---- the four work folders that rise out of the storage box ---- */
-export type FolderKey = "video" | "photo" | "design" | "write";
+export type FolderKey = "wins" | "projects" | "campus" | "certs";
 const FOLDERS: { k: FolderKey; title: string; sub: string; bg: string; fg: string }[] = [
-  { k: "video", title: "VIDEO", sub: "Film & motion", bg: "#161b2e", fg: "#ff5a4d" },
-  { k: "photo", title: "PHOTO", sub: "Photography", bg: "#1f3fe0", fg: "#c6f432" },
-  { k: "design", title: "DESIGN", sub: "Posters & branding", bg: "#c6f432", fg: "#1f3fe0" },
-  { k: "write", title: "WRITING", sub: "Essays & notes", bg: "#fbf7ee", fg: "#e8582a" },
+  { k: "wins", title: "WINS", sub: "Competitions & internships", bg: "#161b2e", fg: "#ff5a4d" },
+  { k: "projects", title: "PROJECTS", sub: "Everything I built", bg: "#1f3fe0", fg: "#c6f432" },
+  { k: "campus", title: "CAMPUS", sub: "Campus experiences", bg: "#c6f432", fg: "#1f3fe0" },
+  { k: "certs", title: "CERTIFICATES", sub: "All my certificates", bg: "#fbf7ee", fg: "#e8582a" },
 ];
 const FW = 0.46, FH = 0.78, FT = 0.018;
 
@@ -322,9 +322,18 @@ function paintFolder(g: CanvasRenderingContext2D, w: number, h: number, f: (type
   g.fillStyle = f.bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = f.fg; g.globalAlpha = 0.35; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.globalAlpha = 1;
   g.fillStyle = f.fg; g.textAlign = "left"; g.textBaseline = "alphabetic";
-  g.font = "700 46px 'Rozha One', serif"; g.fillText(f.title, 26, 104);
-  g.font = "600 22px 'Space Mono', monospace"; g.fillText(f.sub, 28, 152);
-  g.globalAlpha = 0.5; g.fillRect(28, 176, w - 56, 4); g.globalAlpha = 1;
+  let size = 46;
+  do { g.font = "700 " + size + "px 'Rozha One', serif"; size -= 2; } while (g.measureText(f.title).width > w - 52 && size > 14);
+  g.fillText(f.title, 26, 104);
+  g.font = "600 22px 'Space Mono', monospace";
+  const words = f.sub.split(" "); let line = "", y = 142;
+  for (const wd of words) {
+    const t = line ? line + " " + wd : wd;
+    if (g.measureText(t).width > w - 52 && line) { g.fillText(line, 28, y); y += 26; line = wd; } else line = t;
+  }
+  g.fillText(line, 28, y);
+  const ruleY = y + 24;
+  g.globalAlpha = 0.5; g.fillRect(28, ruleY, w - 56, 4); g.globalAlpha = 1;
 }
 
 function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: number; fp: React.MutableRefObject<number>; live: boolean; onFolder: (k: FolderKey) => void }) {
