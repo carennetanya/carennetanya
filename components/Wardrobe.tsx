@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
@@ -299,7 +299,39 @@ function IoTParts() {
   );
 }
 
-function Work3D({ open }: { open: boolean }) {
+/** Where the storage box goes: the desk by the laptop, in this Item's local space (desk top is world y 2.57, x 9.6+0.5). */
+const BOX_HOME = new THREE.Vector3(0.5, 0, 0.03);
+const BOX_P1 = new THREE.Vector3(0.8, 0.2, 4.1);
+const BOX_P2 = new THREE.Vector3(7.0, 7.0, 4.4);
+const BOX_DESK = new THREE.Vector3(10.0, 1.03, -0.42);
+const FLY_OUT = 1.9, FLY_BACK = 1.4, FLY_WAIT = 0.35;
+const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+/** `out`: the storage box lifts out of the wardrobe, flies to the desk beside the laptop, then its lid opens. */
+function Work3D({ out }: { out: boolean }) {
+  const box = useRef<THREE.Group>(null);
+  const prog = useRef(0);
+  const wait = useRef(0);
+  const lidRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05);
+    if (out) { wait.current = 0; prog.current = Math.min(1, prog.current + d / FLY_OUT); }
+    else if (prog.current > 0) { wait.current += d; if (wait.current > FLY_WAIT) prog.current = Math.max(0, prog.current - d / FLY_BACK); }
+    const want = out && prog.current >= 0.999;
+    if (want !== lidRef.current) { lidRef.current = want; setOpen(want); }
+    const g = box.current;
+    if (!g) return;
+    const u = easeIO(prog.current), v = 1 - u;
+    g.position.set(
+      v * v * v * BOX_HOME.x + 3 * v * v * u * BOX_P1.x + 3 * v * u * u * BOX_P2.x + u * u * u * BOX_DESK.x,
+      v * v * v * BOX_HOME.y + 3 * v * v * u * BOX_P1.y + 3 * v * u * u * BOX_P2.y + u * u * u * BOX_DESK.y,
+      v * v * v * BOX_HOME.z + 3 * v * v * u * BOX_P1.z + 3 * v * u * u * BOX_P2.z + u * u * u * BOX_DESK.z,
+    );
+    const arc = Math.sin(Math.PI * u);
+    g.rotation.set(arc * 0.18, arc * 0.7, arc * -0.2);
+    g.scale.setScalar(1 + arc * 0.1);
+  });
   const knit = useMemo(() => {
     const mk = (c: string, d: string) => new THREE.MeshStandardMaterial({ map: canvasTex(192, 144, (g, w, h) => paintKnit(g, w, h, c, d)), roughness: 1 });
     return [mk("#efe3cf", "#bba98a"), mk("#d9a441", "#8f6a1c"), mk("#8fae93", "#52755a"), mk("#a8433f", "#5e1f1d")];
@@ -320,7 +352,7 @@ function Work3D({ open }: { open: boolean }) {
   return (
     <group>
       <group position={[-0.5, 0, 0.02]}>{sweaters}</group>
-      <group position={[0.5, 0, 0.03]}>
+      <group ref={box} position={[0.5, 0, 0.03]}>
         {/* woven box, open at the top so the parts inside show once the lid is up */}
         <Box s={[0.94, 0.05, 0.74]} p={[0, 0.025, 0]} m={weave} />
         <Box s={[0.94, 0.4, 0.04]} p={[0, 0.2, 0.35]} m={weave} />
@@ -377,10 +409,10 @@ function Contact3D() {
 /* ---------- the whole wardrobe ---------- */
 const X0 = -3.3, X1 = 5.5, TW = X1 - X0, CX = (X0 + X1) / 2;
 
-export default function Wardrobe({ intro, active, hover, setHover, onPick, lids }: {
+export default function Wardrobe({ intro, active, hover, setHover, onPick, lids, workOut }: {
   intro: React.MutableRefObject<IntroState>; active: boolean; hover: SectionKey | null;
   setHover: (k: SectionKey | null) => void; onPick: (k: SectionKey) => void;
-  lids: { skills: boolean; work: boolean };
+  lids: { skills: boolean }; workOut: boolean;
 }) {
   const shared = { active, hover, setHover, onPick };
 
@@ -428,7 +460,7 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, lids 
 
       <group position={[0, 4.04, 0.05]}><Clothes3D /></group>
       <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D open={lids.skills} /></Item>
-      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D open={lids.work} /></Item>
+      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} /></Item>
       <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>
     </group>
   );

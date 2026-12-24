@@ -126,7 +126,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
   useEffect(() => { if (focus === null) setLidK(null); }, [focus]);
   useEffect(() => () => window.clearTimeout(lidTimer.current), []);
   const pick = (k: SectionKey) => {
-    if ((k === "skills" || k === "work") && focus === null) {
+    if (k === "skills" && focus === null) {
       if (lidTimer.current) return;
       setLidK(k);
       lidTimer.current = window.setTimeout(() => { lidTimer.current = 0; onPick(k); }, 950);
@@ -134,7 +134,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
       onPick(k);
     }
   };
-  const lids = { skills: lidK === "skills" || focus === "skills", work: lidK === "work" || focus === "work" };
+  const lids = { skills: lidK === "skills" || focus === "skills" };
 
   return (
     <div id="scene" aria-label="3D open wardrobe. Use the labels or the menu to open each section.">
@@ -160,7 +160,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
             <Bedroom env={env} />
             <City env={env} />
             <Christmas env={env} />
-            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} />
+            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (
               <Html key={k} position={LABELS[k].at} center zIndexRange={[10, 0]}>

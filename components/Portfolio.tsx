@@ -48,7 +48,7 @@ export default function Portfolio() {
       shownRef.current = k;
       setShown(k);
       setSub("folders");
-    }, shownRef.current ? 0 : 650);
+    }, shownRef.current ? 0 : k === "work" ? 3000 : 650);
     if (push && window.location.hash !== "#" + k) window.location.hash = k;
   }, []);
 

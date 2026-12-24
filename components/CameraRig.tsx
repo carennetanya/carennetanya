@@ -25,12 +25,12 @@ const _q = new THREE.Quaternion();
 const itemLook: Record<SectionKey, [number, number, number]> = {
   about: [1.86, 4.29, 1.65], // the ID card on the open mirror door
   skills: [0, 3.1, 0.1],
-  work: [0.3, 1.9, 0.1],
+  work: [10.1, 2.85, -0.25], // the storage box once it has landed on the desk by the laptop
   contact: [0, 0.6, 0.1],
 };
 /** The door card faces away from the door at about 45 degrees; the rest face straight out. */
 /** Extra camera height so the lifted lids show what is inside. */
-const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 1.0 };
+const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 2.2 };
 const itemDir: Partial<Record<SectionKey, [number, number, number]>> = { about: [-0.712, 0, 0.703] };
 
 function homeOf(aspect: number) {
@@ -132,6 +132,7 @@ export default function CameraRig({
       }
     } else {
       if (focus !== c.focus) {
+        const prev = c.focus;
         c.focus = focus;
         c.fP.copy(c.pos);
         c.fL.copy(c.look);
@@ -148,7 +149,7 @@ export default function CameraRig({
           c.tP.copy(c.homePos);
         }
         c.t0 = now;
-        c.dur = reduce.current ? 0.01 : 0.9;
+        c.dur = reduce.current ? 0.01 : focus === "work" ? 2.1 : prev === "work" ? 1.7 : 0.9;
         c.mode = "tween";
       }
       if (c.mode === "tween") {
