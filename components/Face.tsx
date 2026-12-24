@@ -25,7 +25,7 @@ export default function Face({ happy, onTap }: { happy: boolean; onTap: () => vo
   }, []);
 
   return (
-    <div className="faceStage">
+    <div className={"faceStage" + (happy ? " happy" : "")}>
       <div
         ref={box}
         className={"facebox" + (happy ? " happy" : "")}
@@ -41,8 +41,8 @@ export default function Face({ happy, onTap }: { happy: boolean; onTap: () => vo
         <svg className="fc-mouth" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
           <path d="M 0 30 Q 100 0 200 30" />
         </svg>
-        <div className="fc-vol">psst… don&rsquo;t forget to turn your volume on ♪</div>
       </div>
+      <div className="fc-vol">psst… don&rsquo;t forget to turn your volume on ♪</div>
     </div>
   );
 }
