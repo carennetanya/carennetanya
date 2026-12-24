@@ -190,11 +190,40 @@ function Clothes3D() {
 }
 
 /* ---- Skills: a jewelry box whose lid swings open ---- */
-function Skills3D({ open }: { open: boolean }) {
+const SK_HOME = new THREE.Vector3(0, 0, 0);
+const SK_P1 = new THREE.Vector3(0.3, 0.25, 4.2);
+const SK_P2 = new THREE.Vector3(7.0, 4.6, 4.4);
+const SK_DESK = new THREE.Vector3(10.75, -0.22, -0.3);
+
+/** `out`: the jewelry box lifts out of the wardrobe, flies to the desk, lands and its lid opens (`onLid` tells the room). */
+function Skills3D({ out, onLid }: { out: boolean; onLid: (v: boolean) => void }) {
+  const box = useRef<THREE.Group>(null);
+  const prog = useRef(0);
+  const wait = useRef(0);
+  const lidRef = useRef(false);
+  const [open, setOpen] = useState(false);
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05);
+    if (out) { wait.current = 0; prog.current = Math.min(1, prog.current + d / FLY_OUT); }
+    else if (prog.current > 0) { wait.current += d; if (wait.current > FLY_WAIT) prog.current = Math.max(0, prog.current - d / FLY_BACK); }
+    const want = out && prog.current >= 0.999;
+    if (want !== lidRef.current) { lidRef.current = want; setOpen(want); onLid(want); }
+    const g = box.current;
+    if (!g) return;
+    const u = easeIO(prog.current), v = 1 - u;
+    g.position.set(
+      v * v * v * SK_HOME.x + 3 * v * v * u * SK_P1.x + 3 * v * u * u * SK_P2.x + u * u * u * SK_DESK.x,
+      v * v * v * SK_HOME.y + 3 * v * v * u * SK_P1.y + 3 * v * u * u * SK_P2.y + u * u * u * SK_DESK.y,
+      v * v * v * SK_HOME.z + 3 * v * v * u * SK_P1.z + 3 * v * u * u * SK_P2.z + u * u * u * SK_DESK.z,
+    );
+    const arc = Math.sin(Math.PI * u);
+    g.rotation.set(arc * 0.18, arc * 0.7, arc * -0.2);
+    g.scale.setScalar(1 + arc * 0.1);
+  });
   const velvet = useMemo(() => new THREE.MeshStandardMaterial({ color: "#7a2a3a", roughness: 0.95 }), []);
   const rings: V3[] = [[-0.3, 0.16, 0.18], [-0.12, 0.16, 0.22], [0.08, 0.16, 0.2]];
   return (
-    <group>
+    <group ref={box}>
       {/* body: open-topped, cream lacquer with gold edges */}
       <Box s={[1.2, 0.06, 0.8]} p={[0, 0.03, 0]} c="#f3e6d8" ro={0.35} />
       <Box s={[1.2, 0.34, 0.05]} p={[0, 0.23, 0.375]} c="#f3e6d8" ro={0.35} />
@@ -336,7 +365,7 @@ function paintFolder(g: CanvasRenderingContext2D, w: number, h: number, f: (type
   g.globalAlpha = 0.5; g.fillRect(28, ruleY, w - 56, 4); g.globalAlpha = 1;
 }
 
-function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: number; fp: React.MutableRefObject<number>; live: boolean; onFolder: (k: FolderKey) => void }) {
+function Folder({ f, i, fp, live, onFolder, chosen }: { f: (typeof FOLDERS)[number]; i: number; fp: React.MutableRefObject<number>; live: boolean; onFolder: (k: FolderKey) => void; chosen: FolderKey | null }) {
   const root = useRef<THREE.Group>(null);
   const face = useRef<THREE.Group>(null);
   const hov = useRef(0);
@@ -349,7 +378,8 @@ function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: 
     const d = Math.min(dt, 0.05);
     // stagger: each folder starts rising a little after the one before
     const u = easeIO(Math.min(1, Math.max(0, (fp.current - i * 0.12) / 0.64)));
-    hov.current += (((over && live) ? 1 : 0) - hov.current) * Math.min(1, d * 12);
+    const want = chosen === f.k ? 2.6 : (over && live && !chosen) ? 1 : 0;
+    hov.current += (want - hov.current) * Math.min(1, d * (chosen === f.k ? 7 : 12));
     if (root.current) {
       root.current.visible = u > 0.001;
       root.current.position.set(x0 * u, -0.4 + 0.5 * u, -0.13 + i * 0.085);
@@ -357,7 +387,7 @@ function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: 
     }
     if (face.current) {
       face.current.position.y = FH / 2 + hov.current * 0.2;
-      face.current.scale.setScalar(1 + hov.current * 0.05);
+      face.current.scale.setScalar(chosen && chosen !== f.k ? 0.94 : 1 + hov.current * 0.05);
     }
   });
   return (
@@ -386,7 +416,7 @@ function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: 
 }
 
 /** `out`: the storage box lifts out of the wardrobe, flies to the desk beside the laptop, then its lid opens. */
-function Work3D({ out, live, onFolder }: { out: boolean; live: boolean; onFolder: (k: FolderKey) => void }) {
+function Work3D({ out, live, onFolder, chosen }: { out: boolean; live: boolean; onFolder: (k: FolderKey) => void; chosen: FolderKey | null }) {
   const box = useRef<THREE.Group>(null);
   const prog = useRef(0);
   const wait = useRef(0);
@@ -448,7 +478,7 @@ function Work3D({ out, live, onFolder }: { out: boolean; live: boolean; onFolder
         <Box s={[0.46, 0.17, 0.012]} p={[0, 0.2, 0.376]} m={tag} />
         <IoTParts />
         <group position={[0, 0.06, 0]}>
-          {FOLDERS.map((f, i) => <Folder key={f.k} f={f} i={i} fp={fp} live={live && open} onFolder={onFolder} />)}
+          {FOLDERS.map((f, i) => <Folder key={f.k} f={f} i={i} fp={fp} live={live && open} onFolder={onFolder} chosen={chosen} />)}
         </group>
         <Hinged open={open} pos={[0, 0.415, -0.37]} angle={2.15}>
           <Box s={[0.98, 0.09, 0.76]} p={[0, 0.045, 0.37]} c="#b98a5a" ro={0.55} />
@@ -497,10 +527,10 @@ function Contact3D() {
 /* ---------- the whole wardrobe ---------- */
 const X0 = -3.3, X1 = 5.5, TW = X1 - X0, CX = (X0 + X1) / 2;
 
-export default function Wardrobe({ intro, active, hover, setHover, onPick, lids, workOut, workLive, onFolder }: {
+export default function Wardrobe({ intro, active, hover, setHover, onPick, skillsOut, onSkillsLid, workOut, workLive, onFolder, chosenFolder }: {
   intro: React.MutableRefObject<IntroState>; active: boolean; hover: SectionKey | null;
   setHover: (k: SectionKey | null) => void; onPick: (k: SectionKey) => void;
-  lids: { skills: boolean }; workOut: boolean; workLive: boolean; onFolder: (k: FolderKey) => void;
+  skillsOut: boolean; onSkillsLid: (v: boolean) => void; workOut: boolean; workLive: boolean; onFolder: (k: FolderKey) => void; chosenFolder: FolderKey | null;
 }) {
   const shared = { active, hover, setHover, onPick };
 
@@ -547,8 +577,8 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, lids,
       <Box s={[0.22, H, D + 0.12]} p={[X1 + 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
 
       <group position={[0, 4.04, 0.05]}><Clothes3D /></group>
-      <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D open={lids.skills} /></Item>
-      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} live={workLive} onFolder={onFolder} /></Item>
+      <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D out={skillsOut} onLid={onSkillsLid} /></Item>
+      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} live={workLive} onFolder={onFolder} chosen={chosenFolder} /></Item>
       <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>
     </group>
   );

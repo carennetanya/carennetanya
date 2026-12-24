@@ -20,6 +20,7 @@ export default function Portfolio() {
   const [focus, setFocus] = useState<SectionKey | null>(null); // where the camera is
   const [shown, setShown] = useState<SectionKey | null>(null); // which panel is up
   const [sub, setSub] = useState<WorkSub>("folders");
+  const [screenOn, setScreenOn] = useState(false); // the camera is looking at the laptop screen (Skills)
   const shownRef = useRef<SectionKey | null>(null);
   const timer = useRef(0);
 
@@ -45,7 +46,8 @@ export default function Portfolio() {
     setFocus(k);
     // let the camera fly in first, then bring the panel up
     setSub("folders");
-    if (k === "work") {
+    setScreenOn(false);
+    if (k === "work" || k === "skills") {
       // the folders are 3D objects that rise out of the storage box; the panel only comes up for a page of work
       shownRef.current = null;
       setShown(null);
@@ -62,20 +64,27 @@ export default function Portfolio() {
     window.clearTimeout(timer.current);
     shownRef.current = null;
     setShown(null);
+    setScreenOn(false);
     setFocus(null);
     if (push && window.location.hash) history.pushState("", document.title, window.location.pathname + window.location.search);
   }, []);
 
   // a folder was clicked in the 3D scene, or "back to folders" was pressed in a work page
+  const pickTimer = useRef(0);
   const setWorkSub = useCallback((s: WorkSub) => {
+    window.clearTimeout(pickTimer.current);
     setSub(s);
     if (s === "folders") { shownRef.current = null; setShown(null); }
-    else { shownRef.current = "work"; setShown("work"); }
+    else {
+      // let the chosen folder lift out of the box first, then fade the page in over it
+      pickTimer.current = window.setTimeout(() => { shownRef.current = "work"; setShown("work"); }, 420);
+    }
   }, []);
   const onClose = useCallback(() => {
     if (shownRef.current === "work") setWorkSub("folders");
+    else if (screenOn) setScreenOn(false);
     else close();
-  }, [close, setWorkSub]);
+  }, [close, setWorkSub, screenOn]);
 
   // hash routing: #about, #skills, #work, #contact
   const introDoneRef = useRef(false);
@@ -94,8 +103,9 @@ export default function Portfolio() {
 
   useEffect(() => {
     document.body.classList.toggle("modal", shown !== null);
-    document.body.classList.toggle("work3d", focus === "work" && shown === null);
-  }, [shown, focus]);
+    document.body.classList.toggle("screenview", screenOn);
+    document.body.classList.toggle("work3d", (focus === "work" || focus === "skills") && shown === null);
+  }, [shown, focus, screenOn]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -112,7 +122,7 @@ export default function Portfolio() {
         ))}
       </nav>
 
-      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} workLive={focus === "work" && shown === null} onFolder={setWorkSub} />
+      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} workLive={focus === "work" && shown === null && sub === "folders"} onFolder={setWorkSub} chosenFolder={focus === "work" && sub !== "folders" ? (sub as "wins" | "projects" | "campus" | "certs") : null} screenView={screenOn} onPlugged={() => setScreenOn(true)} onScreen={() => setScreenOn(true)} />
 
       <Intro onDone={onIntroEnd} onSong={startSong} />
 

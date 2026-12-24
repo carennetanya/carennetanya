@@ -116,9 +116,10 @@ function Hover({ on }: { on: boolean }) {
   return null;
 }
 
-export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas, workLive, onFolder }: {
+export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas, workLive, onFolder, chosenFolder, screenView, onPlugged, onScreen }: {
   go: boolean; focus: SectionKey | null; onPick: (k: SectionKey) => void; onIntroDone: () => void;
-  workLive: boolean; onFolder: (k: FolderKey) => void;
+  workLive: boolean; onFolder: (k: FolderKey) => void; chosenFolder: FolderKey | null;
+  screenView: boolean; onPlugged: () => void; onScreen: () => void;
   sun: number; xmas: boolean;
 }) {
   // the room is lit and the windows are open from the start; the intro video covers the screen meanwhile
@@ -134,21 +135,18 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
   const toggle = (k: keyof Lamps) => { setTouched(true); setLamps((l) => ({ ...l, [k]: !l[k] })); };
   const [idle, setIdle] = useState(false);
   const active = idle && focus === null;
-  // jewelry box and storage box lids: swing open first, then the panel opens
-  const [lidK, setLidK] = useState<SectionKey | null>(null);
-  const lidTimer = useRef<number>(0);
-  useEffect(() => { if (focus === null) setLidK(null); }, [focus]);
-  useEffect(() => () => window.clearTimeout(lidTimer.current), []);
-  const pick = (k: SectionKey) => {
-    if (k === "skills" && focus === null) {
-      if (lidTimer.current) return;
-      setLidK(k);
-      lidTimer.current = window.setTimeout(() => { lidTimer.current = 0; onPick(k); }, 950);
-    } else {
-      onPick(k);
-    }
+  // the jewelry box (Skills) flies to the desk; a flash drive inside plugs into the laptop on a tap
+  const [landed, setLanded] = useState(false);
+  const [driveGo, setDriveGo] = useState(false);
+  const [plugged, setPlugged] = useState(false);
+  useEffect(() => { if (focus !== "skills") { setLanded(false); setDriveGo(false); setPlugged(false); } }, [focus]);
+  const pick = onPick;
+  const skillsIO = {
+    landed: landed && focus === "skills", go: driveGo, plugged, screenView,
+    onDrive: () => setDriveGo(true),
+    onPlugged: () => { setPlugged(true); onPlugged(); },
+    onScreen,
   };
-  const lids = { skills: lidK === "skills" || focus === "skills" };
 
   return (
     <div id="scene" aria-label="3D open wardrobe. Use the labels or the menu to open each section.">
@@ -165,16 +163,17 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         <CameraRig
           go={go}
           focus={focus}
+          screenView={screenView && focus === "skills"}
           intro={intro}
           handoff={handoff}
           onDone={() => { setIdle(true); onIntroDone(); }}
         />
         {fontsReady && (
           <>
-            <Bedroom env={env} lamps={lamps} onLamp={toggle} />
+            <Bedroom env={env} lamps={lamps} onLamp={toggle} skills={skillsIO} />
             <City env={env} />
             <Christmas env={env} />
-            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} workLive={workLive} onFolder={onFolder} />
+            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} skillsOut={focus === "skills"} onSkillsLid={setLanded} workOut={focus === "work"} workLive={workLive} onFolder={onFolder} chosenFolder={chosenFolder} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (
               <Html key={k} position={LABELS[k].at} center zIndexRange={[10, 0]}>
@@ -203,6 +202,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         ))}
         <span className="lamptxt">{touched ? "lights" : "turn on the lights"}</span>
       </div>
+      <div className="hint" style={{ opacity: focus === "skills" && landed && !driveGo ? 0.95 : 0 }}>Tap the flash drive</div>
       <div className="hint" style={{ opacity: active ? 0.55 : 0 }}>Tap an object in the wardrobe</div>
     </div>
   );

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ME } from "@/lib/me";
+import { SKILL_CARDS } from "@/lib/skills";
 import type { SectionKey } from "@/lib/types";
 
 const EnvelopeStage = dynamic(() => import("./EnvelopeStage"), { ssr: false });
@@ -22,7 +23,7 @@ function usePanel(active: boolean) {
       return () => cancelAnimationFrame(id);
     }
     setShow(false);
-    const t = setTimeout(() => setOpen(false), 350);
+    const t = setTimeout(() => setOpen(false), 580);
     return () => clearTimeout(t);
   }, [active]);
   return { ref, className: "panel" + (open ? " open" : "") + (show ? " show" : "") };
@@ -96,11 +97,7 @@ function About({ active }: { active: boolean }) {
 
 /* ---------------- Skills ---------------- */
 const WORDS: [string, number, number][] = [["DATA", 1, 1], ["DESIGN", 3, 0], ["TOOLS", 6, 3]];
-const CARDS = [
-  { cls: "lime", eyebrow: "01 · Data & insight", title: "Data analysis", rows: [["Spreadsheets & SQL", "EXPERT"], ["Dashboards", "ADVANCED"], ["Research", "ADVANCED"]] },
-  { cls: "", eyebrow: "02 · Visual", title: "Design", rows: [["Posters & branding", "EXPERT"], ["Web & UI", "ADVANCED"], ["Motion", "GROWING"]] },
-  { cls: "blue", eyebrow: "03 · Workflow", title: "AI tools", rows: [["Prompting", "ADVANCED"], ["Vibe coding", "ADVANCED"], ["Automation", "GROWING"]] },
-];
+const CARDS = SKILL_CARDS;
 const TAB_NAMES = ["Data", "Design", "AI tools"];
 
 function Skills({ active }: { active: boolean }) {
@@ -162,6 +159,7 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
     <div className={"sub" + (on ? " on" : "")}>
       {back}
       <p className="num">{num}</p>
+      <div className="workstack">
       {mounted && <EnvelopeStage cfg={cfg} opened={opened} onOpen={() => setOpened(true)} />}
       {opened && (
         <div className="kraft">
@@ -171,6 +169,7 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
           <i className="kr-btn" aria-hidden="true" />
         </div>
       )}
+      </div>
     </div>
   );
 }

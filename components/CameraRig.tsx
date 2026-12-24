@@ -21,16 +21,19 @@ const END_ELEVATION = 0.08;
 export const START_POS: [number, number, number] = [15, 12.6, 15];
 export const START_LOOK: [number, number, number] = [0.8, 3.0, 0];
 const _q = new THREE.Quaternion();
+/** The laptop screen, and the direction its glass faces (tilted back a little). */
+const SCREEN_LOOK: [number, number, number] = [8.9, 2.98, -0.31];
+const SCREEN_NORMAL = new THREE.Vector3(0, 0.2, 0.98).normalize();
 
 const itemLook: Record<SectionKey, [number, number, number]> = {
   about: [1.86, 4.29, 1.65], // the ID card on the open mirror door
-  skills: [0, 3.1, 0.1],
+  skills: [9.2, 3.3, -0.3], // the jewelry box and the laptop on the desk
   work: [9.2, 3.3, -0.3], // the storage box once it has landed on the desk by the laptop
   contact: [0, 0.6, 0.1],
 };
 /** The door card faces away from the door at about 45 degrees; the rest face straight out. */
 /** Extra camera height so the lifted lids show what is inside. */
-const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 1.7 };
+const itemLift: Partial<Record<SectionKey, number>> = { skills: 1.7, work: 1.7 };
 const itemDir: Partial<Record<SectionKey, [number, number, number]>> = { about: [-0.712, 0, 0.703] };
 
 function homeOf(aspect: number) {
@@ -53,12 +56,14 @@ type Mode = "wait" | "glide" | "idle" | "tween" | "hold";
 export default function CameraRig({
   go,
   focus,
+  screenView = false,
   intro,
   handoff,
   onDone,
 }: {
   go: boolean;
   focus: SectionKey | null;
+  screenView?: boolean;
   intro: React.MutableRefObject<IntroState>;
   handoff: React.MutableRefObject<Handoff>;
   onDone: () => void;
@@ -85,6 +90,7 @@ export default function CameraRig({
     pivot: new V(),
     pk: 0,
     focus: null as SectionKey | null,
+    sv: false,
   });
 
   useFrame(({ clock, camera, size, pointer }, delta) => {
@@ -131,16 +137,22 @@ export default function CameraRig({
         onDone();
       }
     } else {
-      if (focus !== c.focus) {
+      if (focus !== c.focus || screenView !== c.sv) {
         const prev = c.focus;
+        const svPrev = c.sv;
         c.focus = focus;
+        c.sv = screenView;
         c.fP.copy(c.pos);
         c.fL.copy(c.look);
-        if (focus) {
+        if (focus === "skills" && screenView) {
+          const dd = Math.max(0.58 / (TAN * aspect), 0.37 / TAN);
+          c.tL.set(...SCREEN_LOOK);
+          c.tP.copy(c.tL).addScaledVector(SCREEN_NORMAL, dd);
+        } else if (focus) {
           const l = new V(...itemLook[focus]);
           const card = focus === "about";
           const halfWidth = card ? 0.62 : aspect < 1 ? 1.15 : 1.5;
-          const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.6 : focus === "work" ? 1.65 : 2.05) / TAN);
+          const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.6 : focus === "work" || focus === "skills" ? 1.65 : 2.05) / TAN);
           const n = itemDir[focus] ?? [0, 0, 1];
           c.tL.copy(l);
           c.tP.set(l.x + n[0] * d, l.y + (card ? 0 : itemLift[focus] ?? 0.15), l.z + n[2] * d);
@@ -149,7 +161,7 @@ export default function CameraRig({
           c.tP.copy(c.homePos);
         }
         c.t0 = now;
-        c.dur = reduce.current ? 0.01 : focus === "work" ? 2.1 : prev === "work" ? 1.7 : 0.9;
+        c.dur = reduce.current ? 0.01 : (focus === "skills" && screenView) ? 1.4 : (focus === "skills" && svPrev && !screenView) ? 1.1 : (focus === "work" || focus === "skills") && prev !== focus ? 2.1 : (prev === "work" || prev === "skills") ? 1.7 : 0.9;
         c.mode = "tween";
       }
       if (c.mode === "tween") {

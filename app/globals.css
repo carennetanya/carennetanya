@@ -337,10 +337,10 @@ body.modal .lamps{opacity:0;pointer-events:none}
 
 /* ---- Selected work: a kraft envelope on a plain white page ---- */
 #p-work{background:#fff}
-.envstage{position:relative;height:min(58vh,540px);transition:opacity .7s;max-width:920px;margin:0 auto;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.envstage{position:relative;height:min(58vh,540px);max-width:920px;margin:0 auto;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:opacity .6s}
 .envstage:active{cursor:grabbing}
 .envstage canvas{display:block;touch-action:pan-y}
-.envstage.done{height:0;opacity:0;pointer-events:none;overflow:hidden;margin-bottom:0}
+.envstage.done{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s .05s,visibility 0s .7s}
 .envbubble{position:absolute;right:5%;top:4%;width:clamp(100px,17vw,150px);aspect-ratio:1;display:grid;place-items:center;text-align:center;padding:18px;background:#ffe14a;color:var(--ink);border-radius:46% 54% 50% 50%/52% 46% 54% 48%;font:italic 700 clamp(11px,1.7vw,15px)/1.15 var(--body);transform:rotate(8deg);animation:envBob 3.2s ease-in-out infinite;transition:opacity .5s;pointer-events:none}
 .envbubble::after{content:"";position:absolute;left:14%;bottom:-8px;width:22px;height:22px;background:#ffe14a;border-radius:0 0 0 80%;transform:rotate(-20deg)}
 .envscribble{position:absolute;left:5%;bottom:12%;font:italic 700 clamp(13px,2.2vw,20px)/1.05 var(--body);color:var(--ink);transform:rotate(-12deg);pointer-events:none;transition:opacity .5s}
@@ -353,10 +353,10 @@ body.modal .lamps{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.envbubble{animation:none}.reveal{animation:none}}
 
 /* the opened folder: everything lives on the kraft paper */
-.kraft{position:relative;max-width:900px;margin:0 auto;padding:clamp(54px,8vw,84px) clamp(18px,4vw,44px) clamp(54px,7vw,78px);border-radius:12px;transform-origin:50% 0;animation:kraftOpen 1.2s cubic-bezier(.2,.8,.2,1) both;
+.kraft{position:relative;max-width:900px;margin:0 auto;padding:clamp(54px,8vw,84px) clamp(18px,4vw,44px) clamp(54px,7vw,78px);border-radius:12px;transform-origin:50% min(29vh,270px);animation:kraftOpen 1.15s cubic-bezier(.22,.8,.2,1) both;align-self:start;width:100%;
   background:radial-gradient(ellipse at 28% 8%,rgba(255,240,205,.4),transparent 55%),repeating-linear-gradient(97deg,rgba(120,80,30,.05) 0 2px,transparent 2px 7px),repeating-linear-gradient(8deg,rgba(255,235,190,.07) 0 1px,transparent 1px 5px),#c9a36d;
   box-shadow:0 36px 60px -28px rgba(70,45,10,.6),inset 0 0 0 2px rgba(110,75,30,.2),inset 0 0 70px rgba(110,70,20,.22)}
-@keyframes kraftOpen{0%{opacity:0;transform:perspective(1400px) rotateX(-72deg) scale(.55)}60%{opacity:1}100%{opacity:1;transform:perspective(1400px) rotateX(0) scale(1)}}
+@keyframes kraftOpen{0%{opacity:0;transform:perspective(1400px) rotateX(-38deg) scale(.34)}35%{opacity:1}100%{opacity:1;transform:perspective(1400px) rotateX(0) scale(1)}}
 .kr-tab{position:absolute;left:0;top:26%;width:11px;height:72px;background:#d9281f;border-radius:0 3px 3px 0}
 .kr-btn{position:absolute;left:50%;bottom:20px;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:radial-gradient(circle,#b48d58 0 22%,#f1e6c9 24% 100%);box-shadow:0 2px 4px rgba(70,45,10,.4)}
 .kr-label{position:absolute;right:clamp(14px,3vw,34px);top:clamp(14px,3vw,26px);background:#fbf8f0;border-radius:6px;padding:8px 12px 9px;box-shadow:0 6px 14px -6px rgba(60,35,5,.5);transform:rotate(2deg);text-align:left;font-family:var(--mono);color:var(--ink)}
@@ -375,3 +375,19 @@ body.modal .lamps{opacity:0;pointer-events:none}
 @media(max-width:600px){.kr-label{position:static;display:inline-block;margin-bottom:12px}}
 @media (prefers-reduced-motion:reduce){.kraft{animation:none}}
 .kraft .vid .scr::before{content:"</>";width:auto;height:auto;border:0;color:var(--lime);font:700 30px var(--mono)}
+
+.workstack{display:grid;grid-template-columns:minmax(0,1fr);max-width:920px;margin:0 auto}
+.workstack>*{grid-area:1/1}
+.kraft .writ article,.kraft .vid,.kraft .gal-in>div{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.6s + var(--i,0)*.12s)}
+.kraft .writ article:nth-child(1),.kraft .vid:nth-child(1),.kraft .gal-in>div:nth-child(1){--i:0}
+.kraft .writ article:nth-child(2),.kraft .vid:nth-child(2),.kraft .gal-in>div:nth-child(2){--i:1}
+.kraft .writ article:nth-child(3),.kraft .vid:nth-child(3),.kraft .gal-in>div:nth-child(3){--i:2}
+.kraft .writ article:nth-child(4),.kraft .gal-in>div:nth-child(4){--i:3}
+.kraft .gal-in>div:nth-child(n+5){--i:4}
+.kraft h2,.kraft .kr-label{animation:cardIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:.5s}
+@keyframes cardIn{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+.panel{transition:opacity .55s ease}
+@media (prefers-reduced-motion:reduce){.kraft .writ article,.kraft .vid,.kraft .gal-in>div,.kraft h2,.kraft .kr-label{animation:none}}
+
+body.screenview nav{opacity:0;pointer-events:none}
+nav{transition:opacity .5s}

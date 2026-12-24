@@ -6,6 +6,7 @@ import { RoundedBox, useCursor } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Box, Cyl } from "./Wardrobe";
 import { bulbK, lampK, type EnvRef } from "@/lib/types";
+import { SKILL_CARDS, LEVEL } from "@/lib/skills";
 import { canvasTex, paintBrickNight, paintGlow, paintPoster, paintQuilt, paintRug, paintWallpaper, paintWood, tile } from "@/lib/draw";
 import { useWorld } from "./world";
 
@@ -294,13 +295,132 @@ function DeskLamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   );
 }
 
-function Desk({ env, lampOn, onLamp }: { env: EnvRef; lampOn: boolean; onLamp: () => void }) {
+/** What the laptop shows once the flash drive is in: a little terminal, then the skills cards with bars that fill up. */
+function paintSkillsScreen(g: CanvasRenderingContext2D, w: number, h: number, p: number) {
+  const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+  g.fillStyle = "#0e1325"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#1c2340"; g.fillRect(0, 0, w, 44);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(28 + i * 28, 22, 8, 0, Math.PI * 2); g.fill(); });
+  g.fillStyle = "#9aa5d4"; g.font = "600 20px 'Space Mono',monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText("E:\\SKILLS  ·  USB drive", 130, 23);
+  const lines = ["$ mount /dev/flashdrive", "> reading skills.json ...  ok", "> 3 categories found"];
+  const typed = Math.floor(ease(p / 0.3) * lines.join("").length);
+  let left = typed, y = 84;
+  g.font = "600 24px 'Space Mono',monospace";
+  lines.forEach((ln, i) => {
+    const t = ln.slice(0, Math.max(0, left)); left -= ln.length;
+    g.fillStyle = i === 0 ? "#c6f432" : "#7ee0ff"; g.fillText(t, 40, y); y += 34;
+  });
+  const cw = (w - 80 - 48) / 3, top = 214, ch = h - top - 64;
+  const fill: Record<string, [string, string, string]> = { lime: ["#c6f432", "#14182b", "#14182b"], "": ["#fbf8f0", "#14182b", "#1f3fe0"], blue: ["#1f3fe0", "#ffffff", "#c6f432"] };
+  SKILL_CARDS.forEach((c, i) => {
+    const a = ease((p - 0.3 - i * 0.08) / 0.25);
+    if (a <= 0) return;
+    const x = 40 + i * (cw + 24), yy = top + (1 - a) * 40;
+    const [bg, fg, acc] = fill[c.cls];
+    g.save(); g.globalAlpha = a;
+    g.fillStyle = bg; g.beginPath(); g.roundRect(x, yy, cw, ch, 16); g.fill();
+    g.fillStyle = fg; g.globalAlpha = a * 0.7; g.font = "700 18px 'Space Mono',monospace"; g.fillText(c.eyebrow.toUpperCase(), x + 22, yy + 36);
+    g.globalAlpha = a; g.font = "400 46px 'Rozha One',serif"; g.fillText(c.title, x + 22, yy + 92);
+    c.rows.forEach(([name, lv], r) => {
+      const ry = yy + 146 + r * 84;
+      g.fillStyle = fg; g.globalAlpha = a; g.font = "600 21px 'DM Sans',sans-serif"; g.textAlign = "left"; g.fillText(name, x + 22, ry);
+      g.globalAlpha = a * 0.18; g.fillRect(x + 22, ry + 14, cw - 44, 12);
+      g.globalAlpha = a; g.fillStyle = acc;
+      const f = ease((p - 0.55 - i * 0.05 - r * 0.05) / 0.3);
+      g.fillRect(x + 22, ry + 14, (cw - 44) * LEVEL[lv] * f, 12);
+      g.fillStyle = fg; g.globalAlpha = a * 0.6; g.font = "700 13px 'Space Mono',monospace"; g.textAlign = "right"; g.fillText(lv, x + cw - 22, ry + 46);
+      g.textAlign = "left";
+    });
+    g.restore();
+  });
+  g.fillStyle = "#6d78a8"; g.globalAlpha = 1; g.font = "600 16px 'Space Mono',monospace"; g.textAlign = "left";
+  g.fillText("sample skills · edit lib/skills.ts", 40, h - 26);
+}
+
+const DRIVE_HOVER = new THREE.Vector3(1.15, 3.15, -0.2);
+const DRIVE_START = new THREE.Vector3(0.9, 2.62, 0.38);
+const DRIVE_PLUG = new THREE.Vector3(0.16, 2.62, 0.38);
+
+/** A USB flash drive that rises out of the open jewelry box, and on a tap flies to the laptop and plugs in. */
+function FlashDrive({ landed, go, onClick, onPlugged }: { landed: boolean; go: boolean; onClick: () => void; onPlugged: () => void }) {
+  const g = useRef<THREE.Group>(null);
+  const led = useRef<THREE.MeshBasicMaterial>(null);
+  const glow = useRef<THREE.PointLight>(null);
+  const st = useRef({ rise: 0, tg: 0, done: false });
+  const [hover, setHover] = useState(false);
+  useCursor(hover && landed && !go);
+  useFrame((state, dt) => {
+    const d = Math.min(dt, 0.05), q = st.current, grp = g.current;
+    if (!grp) return;
+    q.rise = Math.min(1, Math.max(0, q.rise + (landed ? d / 0.9 : -d / 0.3)));
+    if (!go) { q.tg = 0; q.done = false; } else q.tg += d;
+    grp.visible = q.rise > 0.001;
+    const time = state.clock.elapsedTime;
+    const ez = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    if (!go) {
+      const r = ez(q.rise);
+      grp.position.set(1.15, 2.57 + 0.12 + r * 0.55 + Math.sin(time * 2) * 0.03 * r, -0.2);
+      grp.rotation.set(0, Math.sin(time * 1.1) * 0.5, 0);
+    } else {
+      const u1 = Math.min(1, q.tg / 1.0), u2 = Math.min(1, Math.max(0, (q.tg - 1.0) / 0.55));
+      const e1 = ez(u1), v = 1 - e1;
+      const P0 = new THREE.Vector3(1.15, 2.57 + 0.12 + 0.55, -0.2), C1 = new THREE.Vector3(1.2, 3.7, 0.25), C2 = new THREE.Vector3(1.0, 3.3, 0.5);
+      const pos = new THREE.Vector3().addScaledVector(P0, v * v * v).addScaledVector(C1, 3 * v * v * e1).addScaledVector(C2, 3 * v * e1 * e1).addScaledVector(DRIVE_START, e1 * e1 * e1);
+      pos.lerpVectors(pos, DRIVE_PLUG, ez(u2) * (u1 >= 1 ? 1 : 0));
+      grp.position.copy(pos);
+      grp.rotation.set(0, (1 - e1) * Math.sin(time * 1.1) * 0.5, e1 * Math.PI / 2);
+      if (u2 >= 1 && !q.done && q.tg > 1.55 + 0.45) { q.done = true; onPlugged(); }
+    }
+    const lit = go && q.tg > 1.55;
+    if (led.current) led.current.color.set(lit ? "#5aff9a" : "#ffb347").multiplyScalar(lit ? 1 : 0.6 + 0.4 * Math.sin(time * 5));
+    if (glow.current) glow.current.intensity = landed ? (go ? 0.6 : 2.2 + Math.sin(time * 3) * 0.6) : 0;
+  });
+  const body = hover && landed && !go ? "#e4ff6b" : "#c6f432";
+  return (
+    <group
+      ref={g}
+      visible={false}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); }}
+      onPointerOut={() => setHover(false)}
+      onClick={(e) => { e.stopPropagation(); if (landed && !go) onClick(); }}
+    >
+      <RoundedBox args={[0.17, 0.34, 0.065]} radius={0.025} smoothness={3} position={[0, -0.05, 0]} castShadow>
+        <meshStandardMaterial color={body} roughness={0.35} emissive={body} emissiveIntensity={hover && landed && !go ? 0.5 : 0.18} />
+      </RoundedBox>
+      <mesh position={[0, 0.0, 0.0335]}><boxGeometry args={[0.1, 0.2, 0.004]} /><meshStandardMaterial color="#14182b" roughness={0.5} /></mesh>
+      <mesh position={[0, 0.215, 0]} castShadow><boxGeometry args={[0.12, 0.17, 0.024]} /><meshStandardMaterial color="#c9ced8" roughness={0.25} metalness={0.85} /></mesh>
+      {[-0.03, 0.03].map((x) => <mesh key={x} position={[x, 0.225, 0.0125]}><boxGeometry args={[0.026, 0.05, 0.003]} /><meshStandardMaterial color="#2a2d35" /></mesh>)}
+      <mesh position={[0, -0.185, 0.034]}><sphereGeometry args={[0.013, 10, 8]} /><meshBasicMaterial ref={led} color="#ffb347" toneMapped={false} /></mesh>
+      <pointLight ref={glow} position={[0, 0.1, 0.2]} intensity={0} distance={2.2} decay={1.8} color="#d6ff5a" />
+    </group>
+  );
+}
+
+export type SkillsIO = { landed: boolean; go: boolean; plugged: boolean; screenView: boolean; onDrive: () => void; onPlugged: () => void; onScreen: () => void };
+
+function Desk({ env, lampOn, onLamp, skills }: { env: EnvRef; lampOn: boolean; onLamp: () => void; skills: SkillsIO }) {
   const x = 9.6;
   const codeTex = useMemo(() => canvasTex(512, 318, paintCode), []);
   const screen = useRef<THREE.MeshBasicMaterial>(null);
-  useFrame(() => {
+  const [lapHover, setLapHover] = useState(false);
+  useCursor(lapHover && skills.plugged && !skills.screenView);
+  // the skills screen is drawn on its own canvas; it animates for a few seconds once the camera reaches the laptop
+  const sk = useMemo(() => {
+    const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 634;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    return { cv, tex, g: cv.getContext("2d")!, t0: -1, last: -1, tp: -1 };
+  }, []);
+  useFrame((state) => {
     const k = lampK(env.current);
     if (screen.current) screen.current.color.setScalar(k);
+    if (!skills.plugged) { sk.t0 = -1; sk.last = -1; sk.tp = -1; return; }
+    const now = state.clock.elapsedTime;
+    if (sk.t0 < 0) sk.t0 = now + 1.2;
+    const p = Math.min(1, Math.max(0, (now - sk.t0) / 3.6));
+    if (p !== sk.last && (p === 0 || p === 1 || now - sk.tp > 0.04)) {
+      paintSkillsScreen(sk.g, 1024, 634, p); sk.tex.needsUpdate = true; sk.last = p; sk.tp = now;
+    }
   });
   return (
     <group position={[x, 0, 0]}>
@@ -309,13 +429,20 @@ function Desk({ env, lampOn, onLamp }: { env: EnvRef; lampOn: boolean; onLamp: (
         <Box key={i} s={[0.12, 2.5, 0.12]} p={[lx, 1.25, lz]} c="#caa87c" />
       ))}
       <Box s={[3.4, 0.5, 1.4]} p={[0, 2.18, 0]} c="#dcc3a0" ro={0.6} />
-      {/* laptop */}
+      {/* laptop (tap it again, once the drive is in, to look at the screen) */}
+      <group
+        onPointerOver={(e) => { if (skills.plugged) { e.stopPropagation(); setLapHover(true); } }}
+        onPointerOut={() => setLapHover(false)}
+        onClick={(e) => { if (skills.plugged && !skills.screenView) { e.stopPropagation(); skills.onScreen(); } }}
+      >
       <Box s={[1.1, 0.05, 0.75]} p={[-0.7, 2.6, 0.1]} c="#d5d9e2" ro={0.4} />
       <group position={[-0.7, 2.62, -0.26]} rotation={[-0.2, 0, 0]}>
         <Box s={[1.1, 0.72, 0.04]} p={[0, 0.36, 0]} c="#d5d9e2" ro={0.4} />
-        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} map={codeTex} color="#000000" /></mesh>
+        <mesh position={[0, 0.36, 0.025]}><planeGeometry args={[1.0, 0.62]} /><meshBasicMaterial ref={screen} map={skills.plugged ? sk.tex : codeTex} color="#000000" /></mesh>
+      </group>
       </group>
       <DeskLamp on={lampOn} onToggle={onLamp} />
+      <FlashDrive landed={skills.landed} go={skills.go} onClick={skills.onDrive} onPlugged={skills.onPlugged} />
       {/* mug */}
       <Cyl r={0.12} h={0.22} p={[0.15, 2.68, 0.55]} c="#fbf4e6" />
       {/* chair */}
@@ -445,7 +572,7 @@ function Plant({ p }: { p: V3 }) {
   );
 }
 
-export default function Bedroom({ env, lamps, onLamp }: { env: EnvRef; lamps: { n: boolean; f: boolean; d: boolean }; onLamp: (k: "n" | "f" | "d") => void }) {
+export default function Bedroom({ env, lamps, onLamp, skills }: { env: EnvRef; lamps: { n: boolean; f: boolean; d: boolean }; onLamp: (k: "n" | "f" | "d") => void; skills: SkillsIO }) {
   const reg = useWorld(env);
   const wood = useMemo(() => tile(canvasTex(512, 512, paintWood), ROOM_W / 4, DEPTH / 4), []);
   const paper = useMemo(() => tile(canvasTex(512, 512, paintWallpaper), ROOM_W / 4, WALL_H / 4), []);
@@ -518,7 +645,7 @@ export default function Bedroom({ env, lamps, onLamp }: { env: EnvRef; lamps: { 
 
       <Bed />
       <Nightstand env={env} onToggle={() => onLamp("n")} />
-      <Desk env={env} lampOn={lamps.d} onLamp={() => onLamp("d")} />
+      <Desk env={env} lampOn={lamps.d} onLamp={() => onLamp("d")} skills={skills} />
       <Window env={env} />
       <FairyLights env={env} />
 
