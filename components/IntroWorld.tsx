@@ -690,7 +690,7 @@ function TrafficLight({ U }: { U: Uniforms }) {
 const CAM_P = [[0, 158, 330], [-6, 128, 300], [0, 88, 236], [3, 50, 150], [4.5, 22, 70], [4.5, 9.5, 28], [4.5, 6.7, 10]].map((a) => new V(...a));
 const CAM_L = [[0, 172, 40], [0, 126, 80], [0, 0, 150], [0, 0, 60], [4, 5, 0], [4.5, 6.5, -8], [4.5, 6.4, -8]].map((a) => new V(...a));
 
-function World({ fixedT, onFlash, onEnd, onTime, snow }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void; snow: number }) {
+function World({ fixedT, play, onFlash, onEnd, onTime, snow }: { fixedT: number | null; play: boolean; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void; snow: number }) {
   const U = useMemo<Uniforms>(() => ({ uTime: { value: 0 }, uPx: { value: 800 }, uCam: { value: new V() } }), []);
   const list = useMemo(() => makeBuildings(), []);
   const posCurve = useMemo(() => new THREE.CatmullRomCurve3(CAM_P, false, "centripetal"), []);
@@ -701,7 +701,7 @@ function World({ fixedT, onFlash, onEnd, onTime, snow }: { fixedT: number | null
   useFrame((state, dt) => {
     const cam = state.camera as THREE.PerspectiveCamera;
     frames.current++;
-    if (fixedT == null) { if (frames.current > 3) t.current += Math.min(dt, 0.1); } else t.current = fixedT;
+    if (fixedT == null) { if (play && frames.current > 3) t.current += Math.min(dt, 0.1); } else t.current = fixedT;
     const T = t.current;
     const aspect = state.size.width / state.size.height;
 
@@ -752,7 +752,7 @@ function World({ fixedT, onFlash, onEnd, onTime, snow }: { fixedT: number | null
   );
 }
 
-export default function IntroWorld({ fixedT, onFlash, onEnd, onTime }: { fixedT: number | null; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void }) {
+export default function IntroWorld({ fixedT, play = true, onFlash, onEnd, onTime }: { fixedT: number | null; play?: boolean; onFlash: (v: number) => void; onEnd: () => void; onTime?: (t: number) => void }) {
   const snow = typeof window !== "undefined" && window.innerWidth < 700 ? 1400 : 2600;
   return (
     <Canvas
@@ -762,7 +762,7 @@ export default function IntroWorld({ fixedT, onFlash, onEnd, onTime }: { fixedT:
       gl={{ antialias: true, powerPreference: "high-performance" }}
       style={{ position: "absolute", inset: 0 }}
     >
-      <World fixedT={fixedT} onFlash={onFlash} onEnd={onEnd} onTime={onTime} snow={snow} />
+      <World fixedT={fixedT} play={play} onFlash={onFlash} onEnd={onEnd} onTime={onTime} snow={snow} />
     </Canvas>
   );
 }

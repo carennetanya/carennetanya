@@ -16,6 +16,7 @@ export interface Engine {
   bauble(i: number, at?: number): void;
   finale(at?: number): void;
   shimmer(at?: number): void;
+  hello(at?: number): void;
   setMuted(m: boolean): void;
 }
 
@@ -192,6 +193,13 @@ export function createEngine(ctx: BaseAudioContext, dest?: AudioNode): Engine {
     const t = now(at);
     [72, 76, 79, 84].forEach((m, i) => bell(N(m + 12), t + i * 0.04, 0.16, 3.2));
   }
+  // the face smiling: a soft pop and a three-note "ta-da-da"
+  function hello(at?: number) {
+    const t = now(at);
+    click(t, 0.3);
+    tone(330, t, 0.12, 0.07, "triangle", 2400);
+    [523, 659, 880].forEach((f, i) => { tone(f, t + 0.1 + i * 0.12, 0.22, 0.06, "triangle", 3600); bell(f * 2, t + 0.1 + i * 0.12, 0.12, 2); });
+  }
   function shimmer(at?: number) {
     const t = now(at);
     for (let i = 0; i < 14; i++) bell(N(96 + [0, 4, 7, 12, 16][i % 5]) * (1 + (i % 3) * 0.0), t + i * 0.07, 0.05, 1.4);
@@ -205,7 +213,7 @@ export function createEngine(ctx: BaseAudioContext, dest?: AudioNode): Engine {
   return {
     ctx, startAmbient,
     stopAmbient: (fade = 2) => amb?.stop(fade),
-    whoosh, red, yellow, green, bauble, finale, shimmer,
+    whoosh, red, yellow, green, bauble, finale, shimmer, hello,
     setMuted: (m) => { master.gain.setTargetAtTime(m ? 0 : 0.9, ctx.currentTime, 0.05); },
   };
 }

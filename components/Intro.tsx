@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { shouldSkipIntro } from "@/lib/intro";
-import { sfx, wantAmbient, type Engine } from "@/lib/sfx";
+import { sfx, unlockSound, wantAmbient, type Engine } from "@/lib/sfx";
+import Face from "./Face";
 
 const IntroWorld = dynamic(() => import("./IntroWorld"), { ssr: false });
 
@@ -40,6 +41,9 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
   const [skipped, setSkipped] = useState<boolean | null>(null);
   const [fixedT, setFixedT] = useState<number | null>(null);
   const [msg, setMsg] = useState(-1); // 2 * index (showing) or 2 * index + 1 (leaving), -1 = none
+  // "face": sad face waiting for a tap, "happy": smiling (sound starting), "sky": the night-sky scene is playing
+  const [stage, setStage] = useState<"face" | "happy" | "sky">("face");
+  const [faceGone, setFaceGone] = useState(false);
   const flash = useRef<HTMLDivElement>(null);
   const doneRef = useRef(false);
   const fired = useRef(0);
@@ -67,7 +71,7 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
     wantAmbient(true);
     // ?introT=12 freezes the scene at that second (handy for checking a moment of the animation)
     const q = new URLSearchParams(window.location.search).get("introT");
-    if (q !== null && !Number.isNaN(Number(q))) setFixedT(Number(q));
+    if (q !== null && !Number.isNaN(Number(q))) { setFixedT(Number(q)); setStage("sky"); setFaceGone(true); }
     return () => wantAmbient(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -90,12 +94,21 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
     if (T >= T_GREEN) startSong();
   }, [fixedT, startSong]);
 
+  // the tap: smile, start the sound (a tap is what lets browsers play audio), then fade into the sky
+  const tap = useCallback(() => {
+    if (stage !== "face") return;
+    setStage("happy");
+    unlockSound();
+    window.setTimeout(() => sfx()?.hello(), 120);
+    window.setTimeout(() => setStage("sky"), 1700);
+    window.setTimeout(() => setFaceGone(true), 3300);
+  }, [stage]);
+
   if (gone) return null;
 
   return (
     <div className={"intro" + (leaving ? " leaving" : "")} role="region" aria-label="Intro animation">
-      {skipped === false && <IntroWorld fixedT={fixedT} onFlash={onFlash} onEnd={finish} onTime={onTime} />}
-      <div className="introblack" aria-hidden="true" />
+      {skipped === false && <IntroWorld fixedT={fixedT} play={stage === "sky"} onFlash={onFlash} onEnd={finish} onTime={onTime} />}
       <div ref={flash} className="introflash" aria-hidden="true" />
       {msg >= 0 && (
         <div className="introtxt" aria-hidden="true">
@@ -109,6 +122,11 @@ export default function Intro({ onDone, onSong }: { onDone: () => void; onSong: 
               </span>
             ))}
           </p>
+        </div>
+      )}
+      {skipped === false && !faceGone && (
+        <div className={"introface" + (stage === "sky" ? " fading" : "")}>
+          <Face happy={stage !== "face"} onTap={tap} />
         </div>
       )}
       <div className="introbar">
