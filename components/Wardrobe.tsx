@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox } from "@react-three/drei";
+import { RoundedBox, useCursor } from "@react-three/drei";
 import { ME } from "@/lib/me";
 import {
   canvasTex, paintCloth, paintEnvelope, paintIdBack, paintIdCard, paintKnit, paintTag, paintWeave, paintWardrobeDoor, paintWardrobeMirror,
@@ -303,22 +303,94 @@ function IoTParts() {
 const BOX_HOME = new THREE.Vector3(0.5, 0, 0.03);
 const BOX_P1 = new THREE.Vector3(0.8, 0.2, 4.1);
 const BOX_P2 = new THREE.Vector3(7.0, 7.0, 4.4);
-const BOX_DESK = new THREE.Vector3(10.0, 1.03, -0.42);
+const BOX_DESK = new THREE.Vector3(9.8, 1.03, -0.36);
 const FLY_OUT = 1.9, FLY_BACK = 1.4, FLY_WAIT = 0.35;
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+
+/* ---- the four work folders that rise out of the storage box ---- */
+export type FolderKey = "video" | "photo" | "design" | "write";
+const FOLDERS: { k: FolderKey; title: string; sub: string; bg: string; fg: string }[] = [
+  { k: "video", title: "VIDEO", sub: "Film & motion", bg: "#161b2e", fg: "#ff5a4d" },
+  { k: "photo", title: "PHOTO", sub: "Photography", bg: "#1f3fe0", fg: "#c6f432" },
+  { k: "design", title: "DESIGN", sub: "Posters & branding", bg: "#c6f432", fg: "#1f3fe0" },
+  { k: "write", title: "WRITING", sub: "Essays & notes", bg: "#fbf7ee", fg: "#e8582a" },
+];
+const FW = 0.46, FH = 0.78, FT = 0.018;
+
+function paintFolder(g: CanvasRenderingContext2D, w: number, h: number, f: (typeof FOLDERS)[number]) {
+  g.fillStyle = f.bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = f.fg; g.globalAlpha = 0.35; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.globalAlpha = 1;
+  g.fillStyle = f.fg; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  g.font = "700 46px 'Rozha One', serif"; g.fillText(f.title, 26, 104);
+  g.font = "600 22px 'Space Mono', monospace"; g.fillText(f.sub, 28, 152);
+  g.globalAlpha = 0.5; g.fillRect(28, 176, w - 56, 4); g.globalAlpha = 1;
+}
+
+function Folder({ f, i, fp, live, onFolder }: { f: (typeof FOLDERS)[number]; i: number; fp: React.MutableRefObject<number>; live: boolean; onFolder: (k: FolderKey) => void }) {
+  const root = useRef<THREE.Group>(null);
+  const face = useRef<THREE.Group>(null);
+  const hov = useRef(0);
+  const [over, setOver] = useState(false);
+  useCursor(over && live);
+  const tex = useMemo(() => canvasTex(256, 400, (g, w, h) => paintFolder(g, w, h, f)), [f]);
+  const angle = (1.5 - i) * 0.2;
+  const x0 = (i - 1.5) * 0.17;
+  useFrame((_, dt) => {
+    const d = Math.min(dt, 0.05);
+    // stagger: each folder starts rising a little after the one before
+    const u = easeIO(Math.min(1, Math.max(0, (fp.current - i * 0.12) / 0.64)));
+    hov.current += (((over && live) ? 1 : 0) - hov.current) * Math.min(1, d * 12);
+    if (root.current) {
+      root.current.visible = u > 0.001;
+      root.current.position.set(x0 * u, -0.4 + 0.5 * u, -0.13 + i * 0.085);
+      root.current.rotation.z = angle * u;
+    }
+    if (face.current) {
+      face.current.position.y = FH / 2 + hov.current * 0.2;
+      face.current.scale.setScalar(1 + hov.current * 0.05);
+    }
+  });
+  return (
+    <group ref={root} visible={false}>
+      <group
+        ref={face}
+        onPointerOver={(e) => { e.stopPropagation(); setOver(true); }}
+        onPointerOut={() => setOver(false)}
+        onClick={(e) => { if (!live) return; e.stopPropagation(); onFolder(f.k); }}
+      >
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[FW, FH, FT]} />
+          <meshStandardMaterial color={f.bg} roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 0, FT / 2 + 0.001]}>
+          <planeGeometry args={[FW, FH]} />
+          <meshStandardMaterial map={tex} roughness={0.7} />
+        </mesh>
+        <mesh position={[-FW / 2 + 0.11, FH / 2 + 0.03, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.06, FT]} />
+          <meshStandardMaterial color={f.bg} roughness={0.7} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /** `out`: the storage box lifts out of the wardrobe, flies to the desk beside the laptop, then its lid opens. */
-function Work3D({ out }: { out: boolean }) {
+function Work3D({ out, live, onFolder }: { out: boolean; live: boolean; onFolder: (k: FolderKey) => void }) {
   const box = useRef<THREE.Group>(null);
   const prog = useRef(0);
   const wait = useRef(0);
   const lidRef = useRef(false);
+  const fp = useRef(0); // how far the folders have risen out of the box
   const [open, setOpen] = useState(false);
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
     if (out) { wait.current = 0; prog.current = Math.min(1, prog.current + d / FLY_OUT); }
     else if (prog.current > 0) { wait.current += d; if (wait.current > FLY_WAIT) prog.current = Math.max(0, prog.current - d / FLY_BACK); }
     const want = out && prog.current >= 0.999;
+    // the folders start rising a moment after the lid is open, and sink back before it closes
+    fp.current = want ? Math.min(1.4, fp.current + d / 1.2 * (open ? 1 : 0)) : Math.max(0, fp.current - d / 0.5);
     if (want !== lidRef.current) { lidRef.current = want; setOpen(want); }
     const g = box.current;
     if (!g) return;
@@ -330,7 +402,7 @@ function Work3D({ out }: { out: boolean }) {
     );
     const arc = Math.sin(Math.PI * u);
     g.rotation.set(arc * 0.18, arc * 0.7, arc * -0.2);
-    g.scale.setScalar(1 + arc * 0.1);
+    g.scale.setScalar(1 + arc * 0.1 + u * 0.3);
   });
   const knit = useMemo(() => {
     const mk = (c: string, d: string) => new THREE.MeshStandardMaterial({ map: canvasTex(192, 144, (g, w, h) => paintKnit(g, w, h, c, d)), roughness: 1 });
@@ -362,6 +434,9 @@ function Work3D({ out }: { out: boolean }) {
         <Box s={[0.96, 0.03, 0.76]} p={[0, 0.4, 0]} m={dark} />
         <Box s={[0.46, 0.17, 0.012]} p={[0, 0.2, 0.376]} m={tag} />
         <IoTParts />
+        <group position={[0, 0.06, 0]}>
+          {FOLDERS.map((f, i) => <Folder key={f.k} f={f} i={i} fp={fp} live={live && open} onFolder={onFolder} />)}
+        </group>
         <Hinged open={open} pos={[0, 0.415, -0.37]}>
           <Box s={[0.98, 0.09, 0.76]} p={[0, 0.045, 0.37]} c="#b98a5a" ro={0.55} />
           <Box s={[0.98, 0.03, 0.03]} p={[0, 0.045, 0.75]} m={dark} />
@@ -409,10 +484,10 @@ function Contact3D() {
 /* ---------- the whole wardrobe ---------- */
 const X0 = -3.3, X1 = 5.5, TW = X1 - X0, CX = (X0 + X1) / 2;
 
-export default function Wardrobe({ intro, active, hover, setHover, onPick, lids, workOut }: {
+export default function Wardrobe({ intro, active, hover, setHover, onPick, lids, workOut, workLive, onFolder }: {
   intro: React.MutableRefObject<IntroState>; active: boolean; hover: SectionKey | null;
   setHover: (k: SectionKey | null) => void; onPick: (k: SectionKey) => void;
-  lids: { skills: boolean }; workOut: boolean;
+  lids: { skills: boolean }; workOut: boolean; workLive: boolean; onFolder: (k: FolderKey) => void;
 }) {
   const shared = { active, hover, setHover, onPick };
 
@@ -460,7 +535,7 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, lids,
 
       <group position={[0, 4.04, 0.05]}><Clothes3D /></group>
       <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D open={lids.skills} /></Item>
-      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} /></Item>
+      <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} live={workLive} onFolder={onFolder} /></Item>
       <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>
     </group>
   );

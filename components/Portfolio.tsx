@@ -44,11 +44,17 @@ export default function Portfolio() {
     window.clearTimeout(timer.current);
     setFocus(k);
     // let the camera fly in first, then bring the panel up
-    timer.current = window.setTimeout(() => {
-      shownRef.current = k;
-      setShown(k);
-      setSub("folders");
-    }, shownRef.current ? 0 : k === "work" ? 3000 : 650);
+    setSub("folders");
+    if (k === "work") {
+      // the folders are 3D objects that rise out of the storage box; the panel only comes up for a page of work
+      shownRef.current = null;
+      setShown(null);
+    } else {
+      timer.current = window.setTimeout(() => {
+        shownRef.current = k;
+        setShown(k);
+      }, shownRef.current ? 0 : 650);
+    }
     if (push && window.location.hash !== "#" + k) window.location.hash = k;
   }, []);
 
@@ -60,10 +66,16 @@ export default function Portfolio() {
     if (push && window.location.hash) history.pushState("", document.title, window.location.pathname + window.location.search);
   }, []);
 
+  // a folder was clicked in the 3D scene, or "back to folders" was pressed in a work page
+  const setWorkSub = useCallback((s: WorkSub) => {
+    setSub(s);
+    if (s === "folders") { shownRef.current = null; setShown(null); }
+    else { shownRef.current = "work"; setShown("work"); }
+  }, []);
   const onClose = useCallback(() => {
-    if (shownRef.current === "work" && sub !== "folders") setSub("folders");
+    if (shownRef.current === "work") setWorkSub("folders");
     else close();
-  }, [close, sub]);
+  }, [close, setWorkSub]);
 
   // hash routing: #about, #skills, #work, #contact
   const introDoneRef = useRef(false);
@@ -82,7 +94,8 @@ export default function Portfolio() {
 
   useEffect(() => {
     document.body.classList.toggle("modal", shown !== null);
-  }, [shown]);
+    document.body.classList.toggle("work3d", focus === "work" && shown === null);
+  }, [shown, focus]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -99,7 +112,7 @@ export default function Portfolio() {
         ))}
       </nav>
 
-      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} />
+      <LockerScene go={go} focus={focus} onPick={open} onIntroDone={() => setIntroDone(true)} sun={sun} xmas={xmas} workLive={focus === "work" && shown === null} onFolder={setWorkSub} />
 
       <Intro onDone={onIntroEnd} onSong={startSong} />
 
@@ -108,7 +121,7 @@ export default function Portfolio() {
       <SoundButton />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>
-      <Panels shown={shown} sub={sub} setSub={setSub} />
+      <Panels shown={shown} sub={sub} setSub={setWorkSub} />
 
     </>
   );

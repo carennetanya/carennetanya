@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Html, useCursor } from "@react-three/drei";
 import CameraRig from "./CameraRig";
-import Wardrobe from "./Wardrobe";
+import Wardrobe, { type FolderKey } from "./Wardrobe";
 import Bedroom from "./Bedroom";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
@@ -107,8 +107,9 @@ function Hover({ on }: { on: boolean }) {
   return null;
 }
 
-export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas }: {
+export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas, workLive, onFolder }: {
   go: boolean; focus: SectionKey | null; onPick: (k: SectionKey) => void; onIntroDone: () => void;
+  workLive: boolean; onFolder: (k: FolderKey) => void;
   sun: number; xmas: boolean;
 }) {
   // the room is lit and the windows are open from the start; the intro video covers the screen meanwhile
@@ -160,7 +161,7 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas 
             <Bedroom env={env} />
             <City env={env} />
             <Christmas env={env} />
-            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} />
+            <Wardrobe intro={intro} active={active} hover={hover} setHover={setHover} onPick={pick} lids={lids} workOut={focus === "work"} workLive={workLive} onFolder={onFolder} />
             <Hover on={active && hover !== null} />
             {SECTIONS.map((k) => (
               <Html key={k} position={LABELS[k].at} center zIndexRange={[10, 0]}>

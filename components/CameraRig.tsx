@@ -25,12 +25,12 @@ const _q = new THREE.Quaternion();
 const itemLook: Record<SectionKey, [number, number, number]> = {
   about: [1.86, 4.29, 1.65], // the ID card on the open mirror door
   skills: [0, 3.1, 0.1],
-  work: [10.1, 2.85, -0.25], // the storage box once it has landed on the desk by the laptop
+  work: [10.0, 3.2, -0.3], // the storage box once it has landed on the desk by the laptop
   contact: [0, 0.6, 0.1],
 };
 /** The door card faces away from the door at about 45 degrees; the rest face straight out. */
 /** Extra camera height so the lifted lids show what is inside. */
-const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 2.2 };
+const itemLift: Partial<Record<SectionKey, number>> = { skills: 0.75, work: 1.7 };
 const itemDir: Partial<Record<SectionKey, [number, number, number]>> = { about: [-0.712, 0, 0.703] };
 
 function homeOf(aspect: number) {
@@ -140,7 +140,7 @@ export default function CameraRig({
           const l = new V(...itemLook[focus]);
           const card = focus === "about";
           const halfWidth = card ? 0.62 : aspect < 1 ? 1.15 : 1.5;
-          const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.6 : 2.05) / TAN);
+          const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.6 : focus === "work" ? 1.25 : 2.05) / TAN);
           const n = itemDir[focus] ?? [0, 0, 1];
           c.tL.copy(l);
           c.tP.set(l.x + n[0] * d, l.y + (card ? 0 : itemLift[focus] ?? 0.15), l.z + n[2] * d);

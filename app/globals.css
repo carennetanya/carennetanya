@@ -36,7 +36,7 @@ nav.hide{opacity:0;pointer-events:none}
 .panel.open{display:block}
 .panel.show{opacity:1}
 .close{position:fixed;top:16px;right:16px;z-index:60;width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:18px;line-height:1;display:none;place-items:center}
-body.modal .close{display:grid}
+body.modal .close,body.work3d .close{display:grid}
 .wrap{min-height:100%;display:grid;place-items:center;padding:72px 16px 40px}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 .sample{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin-top:18px;text-align:center}
@@ -156,7 +156,7 @@ body.modal .close{display:grid}
 /* ---- Real time and Christmas modes (top left), snow and the song player ---- */
 .modes{position:fixed;top:14px;left:14px;z-index:25;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-family:var(--mono);transition:opacity .5s}
 .modes.hide{opacity:0;pointer-events:none}
-body.modal .modes{opacity:0;pointer-events:none}
+body.modal .modes,body.work3d .modes{opacity:0;pointer-events:none}
 .mode{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);color:var(--ink);border:1.2px solid var(--ink);border-radius:99px;padding:7px 13px 7px 11px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;backdrop-filter:blur(4px);transition:background .25s,color .25s}
 .mode:hover{background:#fff}
 .mode .dot{width:8px;height:8px;border-radius:50%;border:1.2px solid currentColor;transition:background .25s,box-shadow .25s}
