@@ -241,8 +241,9 @@ function DeskLamp({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   const black = { color: "#15161c", roughness: 0.38, metalness: 0.35 } as const;
   return (
     <group
-      position={[-1.55, 2.57, -0.3]}
+      position={[-1.5, 2.57, -0.15]}
       rotation={[0, -0.35, 0]}
+      scale={0.72}
       onPointerOver={(e) => { e.stopPropagation(); setHover(true); }}
       onPointerOut={() => setHover(false)}
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
@@ -316,7 +317,7 @@ function Desk({ env, lampOn, onLamp }: { env: EnvRef; lampOn: boolean; onLamp: (
       </group>
       <DeskLamp on={lampOn} onToggle={onLamp} />
       {/* mug */}
-      <Cyl r={0.12} h={0.22} p={[-1.4, 2.68, 0.45]} c="#fbf4e6" />
+      <Cyl r={0.12} h={0.22} p={[0.15, 2.68, 0.55]} c="#fbf4e6" />
       {/* chair */}
       <group position={[0.2, 0, 2.3]} rotation={[0, 0.25, 0]}>
         <Soft s={[1.3, 0.2, 1.3]} p={[0, 1.55, 0]} c="#27b5c9" r={0.08} />
