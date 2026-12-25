@@ -153,16 +153,14 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
   on: boolean; mounted: boolean; num: string; cfg: { kicker: string; title: string; sub: string; colors: [string, string, string] };
   back: React.ReactNode; children: React.ReactNode;
 }) {
-  const [opened, setOpened] = useState(false);
   const [flip, setFlip] = useState(false);
-  useEffect(() => { if (!mounted) { setOpened(false); setFlip(false); } }, [mounted]);
+  useEffect(() => { if (!mounted) setFlip(false); }, [mounted]);
   return (
     <div className={"sub" + (on ? " on" : "")}>
       {back}
       <p className="num">{num}</p>
       <div className="workstack">
-      {mounted && <EnvelopeStage cfg={cfg} opened={opened} onOpen={() => setOpened(true)} />}
-      {opened && (
+      {mounted && (
         <div className={"kraft" + (flip ? " open" : "")}>
           <div className="kr-tab" aria-hidden="true"><b>{cfg.title}</b></div>
           <div className="kr-in">
