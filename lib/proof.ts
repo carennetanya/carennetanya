@@ -41,10 +41,58 @@ export const PROOF: Record<string, Proof> = {
       "Life and work around the lab in Taiwan.",
     ],
   },
+  odoo: {
+    title: "Odoo Developer Intern",
+    meta: "Confidential (Software House) · February 2026 – August 2026",
+    slots: 3,
+    captions: ["Building and customizing Odoo E-commerce modules that connect the storefront to backend sales and inventory management. The client and project details are confidential, so only non-sensitive visuals are shown."],
+  },
+  crossborder: {
+    title: "Cross-Border Logistics & Import Coordinator",
+    meta: "Self-Employed / Personal Business",
+    slots: 3,
+    captions: ["Coordinating end-to-end cross-border logistics and freight forwarding for goods imported from China to Indonesia."],
+  },
+  designova: {
+    title: "Designova",
+    meta: "Master of Ceremonies (MC) and Publication & Documentation · August 23, 2025",
+    slots: 3,
+    captions: ["Hosting the event as Master of Ceremonies.", "Publication and documentation for the event."],
+  },
+  ta: {
+    title: "Teaching Assistant (Lab Assistant)",
+    meta: "Universitas Katolik Widya Mandala Surabaya · September – December 2025",
+    slots: 3,
+    captions: ["Teaching Python programming in the lab.", "Helping students through their lab work and exercises."],
+  },
+  uncoe: {
+    title: "UNCOE",
+    meta: "Publication & Documentation · February 22, 2026",
+    slots: 3,
+    captions: ["Publication and documentation for UNCOE."],
+  },
+  startups: {
+    title: "Guest Lecture on Tech Startups",
+    meta: "Master of Ceremonies (MC) · February 2026",
+    slots: 3,
+    captions: ["Hosting the guest lecture on tech startups as Master of Ceremonies."],
+  },
+  inaug: {
+    title: "Professional Engineer Inauguration Ceremony",
+    meta: "Guest Registration & Secretariat Officer · April 2026",
+    slots: 3,
+    captions: ["Handling guest registration and the secretariat desk at the ceremony."],
+  },
+  cyber: {
+    title: "Guest Lecture on Cyber Security",
+    meta: "Master of Ceremonies (MC) · April 2026",
+    slots: 3,
+    captions: ["Hosting the guest lecture on cyber security as Master of Ceremonies."],
+  },
   bizignition: {
     title: "Business Ignition Season 5",
     meta: "Finalist · February 22, 2025 · Universitas Katolik Widya Mandala Surabaya (LPPM)",
-    slots: 4,
+    slots: 2,
     captions: ["Finalist certificate and moments from the finals."],
   },
   moody: {
@@ -68,7 +116,7 @@ export const PROOF: Record<string, Proof> = {
   codelab: {
     title: "Machine Learning Summer Camp 2026",
     meta: "Best Group · CODELAB INDONESIA · July 1 – 30, 2026",
-    slots: 1,
+    slots: 2,
     captions: ["Best Group certificate.", "Moments from the summer camp."],
   },
 };
