@@ -154,7 +154,8 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
   back: React.ReactNode; children: React.ReactNode;
 }) {
   const [opened, setOpened] = useState(false);
-  useEffect(() => { if (!mounted) setOpened(false); }, [mounted]);
+  const [flip, setFlip] = useState(false);
+  useEffect(() => { if (!mounted) { setOpened(false); setFlip(false); } }, [mounted]);
   return (
     <div className={"sub" + (on ? " on" : "")}>
       {back}
@@ -162,11 +163,17 @@ function WorkPage({ on, mounted, num, cfg, back, children }: {
       <div className="workstack">
       {mounted && <EnvelopeStage cfg={cfg} opened={opened} onOpen={() => setOpened(true)} />}
       {opened && (
-        <div className="kraft">
-          <i className="kr-tab" aria-hidden="true" />
-          <div className="kr-label" aria-hidden="true"><small>PORTFOLIO · 2026</small><b>CAREN</b><span>{cfg.title} · {cfg.sub}</span></div>
-          {children}
-          <i className="kr-btn" aria-hidden="true" />
+        <div className={"kraft" + (flip ? " open" : "")}>
+          <div className="kr-tab" aria-hidden="true"><b>{cfg.title}</b></div>
+          <div className="kr-in">
+            {children}
+          </div>
+          <div className="kr-cover" role="button" tabIndex={flip ? -1 : 0} aria-label={"Open " + cfg.title} onClick={() => setFlip(true)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setFlip(true); }}>
+            <i className="kr-clip" aria-hidden="true" />
+            <div className="kr-label"><small>PORTFOLIO · 2026</small><b>CAREN</b><span>{cfg.title} · {cfg.sub}</span></div>
+            <div className="kr-strip"><b>TAP TO OPEN</b><span>Come on in, take a look around</span></div>
+            <i className="kr-pin" aria-hidden="true" />
+          </div>
         </div>
       )}
       </div>
