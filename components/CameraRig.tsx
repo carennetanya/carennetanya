@@ -151,9 +151,11 @@ export default function CameraRig({
         } else if (focus) {
           const l = new V(...itemLook[focus]);
           const card = focus === "about";
-          const halfWidth = card ? 0.62 : aspect < 1 ? 1.15 : 1.5;
+          const wide = focus === "work" || focus === "skills";
+          const halfWidth = card ? 0.62 : aspect < 1 ? (focus === "work" ? 1.2 : focus === "skills" ? 1.35 : 1.15) : 1.5;
           const d = Math.max(halfWidth / (TAN * aspect), (card ? 0.6 : focus === "work" || focus === "skills" ? 1.65 : 2.05) / TAN);
           const n = itemDir[focus] ?? [0, 0, 1];
+          if (aspect < 1 && wide) l.x = focus === "work" ? 10.1 : 9.85; // phones: centre on the box so the whole fan fits
           c.tL.copy(l);
           c.tP.set(l.x + n[0] * d, l.y + (card ? 0 : itemLift[focus] ?? 0.15), l.z + n[2] * d);
         } else {

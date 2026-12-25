@@ -40,7 +40,7 @@ function useFonts() {
 }
 
 /** Moonlight (or sunlight, in Real time mode by day) inside the room, raised from nothing by the shared state. */
-function LightRig({ env }: { env: { current: Env } }) {
+function LightRig({ env, lite }: { env: { current: Env }; lite: boolean }) {
   const hemi = useRef<THREE.HemisphereLight>(null);
   const moon = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.PointLight>(null);
@@ -72,7 +72,7 @@ function LightRig({ env }: { env: { current: Env } }) {
         position={[-4, 9, 9]}
         intensity={0}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={lite ? [1024, 1024] : [2048, 2048]}
         shadow-camera-left={-16}
         shadow-camera-right={18}
         shadow-camera-top={14}
@@ -129,6 +129,8 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
   // where the camera begins once the video ends (just inside the window, looking at the wardrobe)
   const handoff = useRef<Handoff>({ look: [0.8, 3.0, 0], skip: shouldSkipIntro() });
   const [hover, setHover] = useState<SectionKey | null>(null);
+  // phones and tablets: a lighter renderer (lower pixel ratio, smaller shadow map, no MSAA)
+  const [lite] = useState(() => typeof window !== "undefined" && (window.innerWidth < 900 || window.matchMedia("(pointer: coarse)").matches));
   // three lamps light the room; the room starts dark and the visitor switches them on
   const [lamps, setLamps] = useState<Lamps>({ n: false, f: false, d: false });
   const [touched, setTouched] = useState(false);
@@ -154,10 +156,11 @@ export default function LockerScene({ go, focus, onPick, onIntroDone, sun, xmas,
         shadows
         flat
         frameloop={go ? "always" : "demand"}
-        dpr={[1, 2]}
+        dpr={lite ? [1, 1.25] : [1, 2]}
+        gl={{ antialias: !lite, powerPreference: "high-performance" }}
         camera={{ fov: 32, near: 0.1, far: 600, position: [15, 12.6, 15] }}
       >
-        <LightRig env={env} />
+        <LightRig env={env} lite={lite} />
         <TimeDriver env={env} sun={sun} xmas={xmas} lamps={lamps} />
 
         <CameraRig

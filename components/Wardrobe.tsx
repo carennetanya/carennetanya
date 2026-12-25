@@ -351,11 +351,11 @@ function paintFolder(g: CanvasRenderingContext2D, w: number, h: number, f: (type
   g.fillStyle = f.bg; g.fillRect(0, 0, w, h);
   g.strokeStyle = f.fg; g.globalAlpha = 0.35; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.globalAlpha = 1;
   g.fillStyle = f.fg; g.textAlign = "left"; g.textBaseline = "alphabetic";
-  let size = 46;
+  let size = 36;
   do { g.font = "700 " + size + "px 'Rozha One', serif"; size -= 2; } while (g.measureText(f.title).width > w - 52 && size > 14);
-  g.fillText(f.title, 26, 104);
+  g.fillText(f.title, 26, 66);
   g.font = "600 22px 'Space Mono', monospace";
-  const words = f.sub.split(" "); let line = "", y = 142;
+  const words = f.sub.split(" "); let line = "", y = 104;
   for (const wd of words) {
     const t = line ? line + " " + wd : wd;
     if (g.measureText(t).width > w - 52 && line) { g.fillText(line, 28, y); y += 26; line = wd; } else line = t;
@@ -373,7 +373,7 @@ function Folder({ f, i, fp, live, onFolder, chosen }: { f: (typeof FOLDERS)[numb
   useCursor(over && live);
   const tex = useMemo(() => canvasTex(256, 346, (g, w, h) => paintFolder(g, w, h, f)), [f]);
   const angle = (1.5 - i) * 0.2;
-  const x0 = (i - 1.5) * 0.17;
+  const x0 = (i - 1.5) * 0.185;
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
     // stagger: each folder starts rising a little after the one before
