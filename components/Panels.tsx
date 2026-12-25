@@ -175,6 +175,43 @@ function CampusList() {
   );
 }
 
+const WINS: { head: string; items: string[][] }[] = [
+  { head: "Freelance projects", items: [
+    ["Jan 2025 – Feb 2025", "Company Profile Web Development", "PT Oeidjaja Sukses Abadi (Logistics)."],
+    ["Jun 2025 – Jul 2025", "Company Profile Web Development", "CV Sarana Mitra Manunggal (Construction)."],
+  ] },
+  { head: "Work experience", items: [
+    ["2018 – Present", "Founder & Artisan, Kuku Crochet", "Managed end-to-end business operations, including product design, pricing strategy, inventory management, and hands-on crafting of handmade crochet products."],
+    ["February 2026 – August 2026", "Odoo Developer Intern", "Confidential (Software House). Developing and customizing Odoo E-commerce modules to integrate storefront functionality with backend sales and inventory management."],
+    ["Self-Employed / Personal Business", "Cross-Border Logistics & Import Coordinator", "Coordinated end-to-end cross-border logistics and freight forwarding operations for goods imported from China to Indonesia."],
+    ["September 2026 – November 2026", "Research Intern / TEEP Researcher", "Yuan Ze University, Taiwan. Researched and benchmarked data mining approaches versus reinforcement learning models for warehouse slotting optimization."],
+  ] },
+  { head: "Honors & awards", items: [
+    ["February 22, 2025", "Business Ignition Season 5 | Finalist", "Held by Universitas Katolik Widya Mandala Surabaya (LPPM)."],
+    ["April 2026", "Moody Study | 1st Place Winner", "Developed a cross-platform solution (Vue/Vite & Flutter) integrated with AI-automated study summaries."],
+    ["June 2026", "National Web Creation Competition (WCC 2026) | 2nd Place Winner", ""],
+    ["July 2026", "SDGs Creative Web Competition BYTESFEST 2026 | 2nd Place Winner", ""],
+    ["July 1 – 30, 2026", "Best Group, Machine Learning Summer Camp 2026", "CODELAB INDONESIA."],
+  ] },
+];
+
+function WinsList() {
+  return (
+    <>
+      {WINS.map((g) => (
+        <section key={g.head} className="wins-sec">
+          <h4 className="wins-h">{g.head}</h4>
+          <div className="writ">
+            {g.items.map(([e, t, b], i) => (
+              <article key={t + i} style={{ ["--i" as string]: i } as React.CSSProperties}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
 /** One page of work: a kraft envelope to spin and open, then the content it holds. */
 function WorkPage({ on, mounted, num, cfg, back, children }: {
   on: boolean; mounted: boolean; num: string; cfg: { kicker: string; title: string; sub: string; colors: [string, string, string] };
@@ -212,19 +249,9 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
   return (
     <section ref={p.ref} className={p.className} id="p-work" aria-label="Selected work">
       <WorkPage on={sub === "wins"} mounted={active && sub === "wins"} num="01 / 04" back={back}
-        cfg={{ kicker: "NO. 01", title: "WINS", sub: "Competitions & internships", colors: ["#fbf8f0", "#c6f432", "#1f3fe0"] }}>
-        <h2>Competitions &amp; internships</h2>
-        <div className="writ">
-          {[
-            ["Competition · Year", "Competition name", "Your placement, your team and what you built, in a sentence or two."],
-            ["Competition · Year", "Another competition", "What the challenge was and how your team won or placed."],
-            ["Internship · Year", "Company, role", "What you worked on, the stack you used and what you shipped."],
-            ["Internship · Year", "Another internship", "Your responsibilities and what you learned there."],
-          ].map(([e, t, b], i) => (
-            <article key={i}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
-          ))}
-        </div>
-        <div className="sample">Sample entries &middot; swap in your own</div>
+        cfg={{ kicker: "NO. 01", title: "WINS", sub: "Work & Competition", colors: ["#fbf8f0", "#c6f432", "#1f3fe0"] }}>
+        <h2>Work &amp; Competition</h2>
+        <WinsList />
       </WorkPage>
 
       <WorkPage on={sub === "projects"} mounted={active && sub === "projects"} num="02 / 04" back={back}

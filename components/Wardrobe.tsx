@@ -340,7 +340,7 @@ const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 /* ---- the four work folders that rise out of the storage box ---- */
 export type FolderKey = "wins" | "projects" | "campus" | "certs";
 const FOLDERS: { k: FolderKey; title: string; sub: string; bg: string; fg: string }[] = [
-  { k: "wins", title: "WINS", sub: "Competitions & internships", bg: "#c9a26b", fg: "#3b2412" },
+  { k: "wins", title: "WINS", sub: "Work & Competition", bg: "#c9a26b", fg: "#3b2412" },
   { k: "projects", title: "PROJECTS", sub: "Everything I built", bg: "#c9a26b", fg: "#3b2412" },
   { k: "campus", title: "CAMPUS", sub: "Campus experiences", bg: "#c9a26b", fg: "#3b2412" },
   { k: "certs", title: "CERTIFICATES", sub: "All my certificates", bg: "#c9a26b", fg: "#3b2412" },
