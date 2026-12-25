@@ -216,14 +216,16 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
         <h2>Campus experiences</h2>
         <div className="writ">
           {[
-            ["Organization · Year", "Club or committee", "Your role and what you organised or led."],
-            ["Event · Year", "Campus event", "What the event was and what your part in it was."],
-            ["Assistantship · Year", "Lab or class assistant", "What you helped teach or build, and for whom."],
+            ["August 2025", "Designova", "Master of Ceremonies (MC) and Publication & Documentation (August 23, 2025)."],
+            ["September – December 2025", "Teaching Assistant (Lab Assistant)", "Taught Python programming as a lab assistant at Universitas Katolik Widya Mandala Surabaya."],
+            ["February 2026", "UNCOE", "Publication & Documentation (February 22, 2026)."],
+            ["February 2026", "Guest Lecture on Tech Startups", "Master of Ceremonies (MC)."],
+            ["April 2026", "Professional Engineer Inauguration Ceremony", "Guest Registration & Secretariat Officer."],
+            ["April 2026", "Guest Lecture on Cyber Security", "Master of Ceremonies (MC)."],
           ].map(([e, t, b], i) => (
             <article key={i}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
           ))}
         </div>
-        <div className="sample">Sample entries &middot; swap in your own</div>
       </WorkPage>
 
       <WorkPage on={sub === "certs"} mounted={active && sub === "certs"} num="04 / 04" back={back}
