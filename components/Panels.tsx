@@ -148,6 +148,33 @@ function Skills({ active }: { active: boolean }) {
 /* ---------------- Work ---------------- */
 const TILE_COLORS = [["#e8c4a0", "#a8744a"], ["#c9d6e8", "#6f8fb8"], ["#f2b8b0", "#c75a52"], ["#cfe3c4", "#6aa05a"], ["#f4e2a4", "#d3a627"], ["#d9c6ea", "#8a62b3"], ["#b9e1e6", "#3f9fae"], ["#f0c9d8", "#c8628a"]];
 
+const CAMPUS: string[][] = [
+  ["August 2025", "Designova", "Master of Ceremonies (MC) and Publication & Documentation (August 23, 2025)."],
+  ["September – December 2025", "Teaching Assistant (Lab Assistant)", "Taught Python programming as a lab assistant at Universitas Katolik Widya Mandala Surabaya."],
+  ["February 2026", "UNCOE", "Publication & Documentation (February 22, 2026)."],
+  ["February 2026", "Guest Lecture on Tech Startups", "Master of Ceremonies (MC)."],
+  ["April 2026", "Professional Engineer Inauguration Ceremony", "Guest Registration & Secretariat Officer."],
+  ["April 2026", "Guest Lecture on Cyber Security", "Master of Ceremonies (MC)."],
+];
+
+function CampusList() {
+  const [newest, setNewest] = useState(false);
+  const list = newest ? [...CAMPUS].reverse() : CAMPUS;
+  return (
+    <>
+      <div className="sortbar" role="group" aria-label="Sort">
+        <button type="button" className={!newest ? "on" : ""} onClick={() => setNewest(false)}>Oldest first</button>
+        <button type="button" className={newest ? "on" : ""} onClick={() => setNewest(true)}>Newest first</button>
+      </div>
+      <div className="writ" key={String(newest)}>
+        {list.map(([e, t, b], i) => (
+          <article key={t} style={{ ["--i" as string]: i } as React.CSSProperties}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** One page of work: a kraft envelope to spin and open, then the content it holds. */
 function WorkPage({ on, mounted, num, cfg, back, children }: {
   on: boolean; mounted: boolean; num: string; cfg: { kicker: string; title: string; sub: string; colors: [string, string, string] };
@@ -214,18 +241,7 @@ function Work({ active, sub, setSub }: { active: boolean; sub: WorkSub; setSub: 
       <WorkPage on={sub === "campus"} mounted={active && sub === "campus"} num="03 / 04" back={back}
         cfg={{ kicker: "NO. 03", title: "CAMPUS", sub: "Campus experiences", colors: ["#fbf8f0", "#c6f432", "#d9281f"] }}>
         <h2>Campus experiences</h2>
-        <div className="writ">
-          {[
-            ["August 2025", "Designova", "Master of Ceremonies (MC) and Publication & Documentation (August 23, 2025)."],
-            ["September – December 2025", "Teaching Assistant (Lab Assistant)", "Taught Python programming as a lab assistant at Universitas Katolik Widya Mandala Surabaya."],
-            ["February 2026", "UNCOE", "Publication & Documentation (February 22, 2026)."],
-            ["February 2026", "Guest Lecture on Tech Startups", "Master of Ceremonies (MC)."],
-            ["April 2026", "Professional Engineer Inauguration Ceremony", "Guest Registration & Secretariat Officer."],
-            ["April 2026", "Guest Lecture on Cyber Security", "Master of Ceremonies (MC)."],
-          ].map(([e, t, b], i) => (
-            <article key={i}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
-          ))}
-        </div>
+        <CampusList />
       </WorkPage>
 
       <WorkPage on={sub === "certs"} mounted={active && sub === "certs"} num="04 / 04" back={back}
