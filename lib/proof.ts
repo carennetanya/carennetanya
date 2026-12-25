@@ -44,7 +44,7 @@ export const PROOF: Record<string, Proof> = {
   bizignition: {
     title: "Business Ignition Season 5",
     meta: "Finalist · February 22, 2025 · Universitas Katolik Widya Mandala Surabaya (LPPM)",
-    slots: 2,
+    slots: 4,
     captions: ["Finalist certificate and moments from the finals."],
   },
   moody: {
@@ -68,7 +68,7 @@ export const PROOF: Record<string, Proof> = {
   codelab: {
     title: "Machine Learning Summer Camp 2026",
     meta: "Best Group · CODELAB INDONESIA · July 1 – 30, 2026",
-    slots: 2,
+    slots: 1,
     captions: ["Best Group certificate.", "Moments from the summer camp."],
   },
 };
