@@ -332,7 +332,7 @@ function IoTParts() {
 const BOX_HOME = new THREE.Vector3(0.5, 0, 0.03);
 const BOX_P1 = new THREE.Vector3(0.8, 0.2, 4.1);
 const BOX_P2 = new THREE.Vector3(7.0, 7.0, 4.4);
-const BOX_DESK = new THREE.Vector3(10.4, 1.03, -0.36);
+const BOX_DESK = new THREE.Vector3(10.4, 1.03, -0.12);
 const FLY_OUT = 1.9, FLY_BACK = 1.4, FLY_WAIT = 0.35;
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -345,7 +345,7 @@ const FOLDERS: { k: FolderKey; title: string; sub: string; bg: string; fg: strin
   { k: "campus", title: "CAMPUS", sub: "Campus experiences", bg: "#c9a26b", fg: "#3b2412" },
   { k: "certs", title: "CERTIFICATES", sub: "All my certificates", bg: "#c9a26b", fg: "#3b2412" },
 ];
-const FW = 0.46, FH = 0.78, FT = 0.018;
+const FW = 0.46, FH = 0.62, FT = 0.018;
 
 function paintFolder(g: CanvasRenderingContext2D, w: number, h: number, f: (typeof FOLDERS)[number]) {
   g.fillStyle = f.bg; g.fillRect(0, 0, w, h);
@@ -371,7 +371,7 @@ function Folder({ f, i, fp, live, onFolder, chosen }: { f: (typeof FOLDERS)[numb
   const hov = useRef(0);
   const [over, setOver] = useState(false);
   useCursor(over && live);
-  const tex = useMemo(() => canvasTex(256, 400, (g, w, h) => paintFolder(g, w, h, f)), [f]);
+  const tex = useMemo(() => canvasTex(256, 346, (g, w, h) => paintFolder(g, w, h, f)), [f]);
   const angle = (1.5 - i) * 0.2;
   const x0 = (i - 1.5) * 0.17;
   useFrame((_, dt) => {
@@ -382,11 +382,11 @@ function Folder({ f, i, fp, live, onFolder, chosen }: { f: (typeof FOLDERS)[numb
     hov.current += (want - hov.current) * Math.min(1, d * (chosen === f.k ? 7 : 12));
     if (root.current) {
       root.current.visible = u > 0.001;
-      root.current.position.set(x0 * u, -0.4 + 0.5 * u, -0.13 + i * 0.085);
+      root.current.position.set(x0 * u, -0.4 + 0.42 * u, -0.13 + i * 0.085);
       root.current.rotation.z = angle * u;
     }
     if (face.current) {
-      face.current.position.y = FH / 2 + hov.current * 0.2;
+      face.current.position.y = FH / 2 + hov.current * 0.1;
       face.current.scale.setScalar(chosen && chosen !== f.k ? 0.94 : 1 + hov.current * 0.05);
     }
   });
