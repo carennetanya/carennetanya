@@ -1,12 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ME } from "@/lib/me";
 import { SKILL_CARDS } from "@/lib/skills";
+import { PROOF } from "@/lib/proof";
 import type { SectionKey } from "@/lib/types";
-
-const EnvelopeStage = dynamic(() => import("./EnvelopeStage"), { ssr: false });
 
 export type WorkSub = "folders" | "wins" | "projects" | "campus" | "certs";
 
@@ -177,37 +176,95 @@ function CampusList() {
 
 const WINS: { head: string; items: string[][] }[] = [
   { head: "Freelance projects", items: [
-    ["Jan 2025 – Feb 2025", "Company Profile Web Development", "PT Oeidjaja Sukses Abadi (Logistics)."],
-    ["Jun 2025 – Jul 2025", "Company Profile Web Development", "CV Sarana Mitra Manunggal (Construction)."],
+    ["Jan 2025 – Feb 2025", "Company Profile Web Development", "PT Oeidjaja Sukses Abadi (Logistics).", "oeidjaja"],
+    ["Jun 2025 – Jul 2025", "Company Profile Web Development", "CV Sarana Mitra Manunggal (Construction).", "sarana"],
   ] },
   { head: "Work experience", items: [
-    ["2018 – Present", "Founder & Artisan, Kuku Crochet", "Managed end-to-end business operations, including product design, pricing strategy, inventory management, and hands-on crafting of handmade crochet products."],
+    ["2018 – Present", "Founder & Artisan, Kuku Crochet", "Managed end-to-end business operations, including product design, pricing strategy, inventory management, and hands-on crafting of handmade crochet products.", "kuku"],
     ["February 2026 – August 2026", "Odoo Developer Intern", "Confidential (Software House). Developing and customizing Odoo E-commerce modules to integrate storefront functionality with backend sales and inventory management."],
     ["Self-Employed / Personal Business", "Cross-Border Logistics & Import Coordinator", "Coordinated end-to-end cross-border logistics and freight forwarding operations for goods imported from China to Indonesia."],
-    ["September 2026 – November 2026", "Research Intern / TEEP Researcher", "Yuan Ze University, Taiwan. Researched and benchmarked data mining approaches versus reinforcement learning models for warehouse slotting optimization."],
+    ["September 2026 – November 2026", "Research Intern / TEEP Researcher", "Yuan Ze University, Taiwan. Researched and benchmarked data mining approaches versus reinforcement learning models for warehouse slotting optimization.", "teep"],
   ] },
   { head: "Honors & awards", items: [
-    ["February 22, 2025", "Business Ignition Season 5 | Finalist", "Held by Universitas Katolik Widya Mandala Surabaya (LPPM)."],
-    ["April 2026", "Moody Study | 1st Place Winner", "Developed a cross-platform solution (Vue/Vite & Flutter) integrated with AI-automated study summaries."],
-    ["June 2026", "National Web Creation Competition (WCC 2026) | 2nd Place Winner", ""],
-    ["July 2026", "SDGs Creative Web Competition BYTESFEST 2026 | 2nd Place Winner", ""],
-    ["July 1 – 30, 2026", "Best Group, Machine Learning Summer Camp 2026", "CODELAB INDONESIA."],
+    ["February 22, 2025", "Business Ignition Season 5 | Finalist", "Held by Universitas Katolik Widya Mandala Surabaya (LPPM).", "bizignition"],
+    ["April 2026", "Moody Study | 1st Place Winner", "Developed a cross-platform solution (Vue/Vite & Flutter) integrated with AI-automated study summaries.", "moody"],
+    ["June 2026", "National Web Creation Competition (WCC 2026) | 2nd Place Winner", "", "wcc"],
+    ["July 2026", "SDGs Creative Web Competition BYTESFEST 2026 | 2nd Place Winner", "", "bytesfest"],
+    ["July 1 – 30, 2026", "Best Group, Machine Learning Summer Camp 2026", "CODELAB INDONESIA.", "codelab"],
   ] },
 ];
 
+const EXTS = ["jpg", "jpeg", "png", "webp"];
+function ProofFigure({ src, alt, caption, i, onZoom, onBad }: { src: string; alt: string; caption?: string; i: number; onZoom: (u: string) => void; onBad: () => void }) {
+  const [k, setK] = useState(0);
+  const [bad, setBad] = useState(false);
+  if (bad) return null;
+  const url = `/proof/${src}.${EXTS[k]}`;
+  return (
+    <figure style={{ ["--i" as string]: i } as React.CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt={alt} loading="lazy" onClick={() => onZoom(url)}
+        onError={() => { if (k < EXTS.length - 1) setK(k + 1); else { setBad(true); onBad(); } }} />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
+
+function ProofView({ id, onClose }: { id: string; onClose: () => void }) {
+  const p = PROOF[id];
+  const [zoom, setZoom] = useState<string | null>(null);
+  const [missing, setMissing] = useState(0);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (zoom) setZoom(null); else onClose(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [zoom, onClose]);
+  return createPortal(
+    <div className="proof" role="dialog" aria-modal="true" aria-label={p.title} onClick={onClose}>
+      <div className="proof-sheet" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="proof-back" onClick={onClose}>&larr; Back</button>
+        <small className="proof-kick">EVIDENCE FILE</small>
+        <h3>{p.title}</h3>
+        <p className="proof-meta">{p.meta}</p>
+        <div className="proof-grid">
+          {Array.from({ length: p.slots }, (_, i) => (
+            <ProofFigure key={i} i={i} src={`${id}-${i + 1}`} alt={`${p.title}, photo ${i + 1}`} caption={p.captions[i]} onZoom={setZoom} onBad={() => setMissing((m) => m + 1)} />
+          ))}
+        </div>
+        {missing >= p.slots && <p className="proof-soon">Photos coming soon.</p>}
+        {zoom && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <div className="proof-zoom" onClick={() => setZoom(null)}><img src={zoom} alt="" /></div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function WinsList() {
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       {WINS.map((g) => (
         <section key={g.head} className="wins-sec">
           <h4 className="wins-h">{g.head}</h4>
           <div className="writ">
-            {g.items.map(([e, t, b], i) => (
-              <article key={t + i} style={{ ["--i" as string]: i } as React.CSSProperties}><div className="eyebrow">{e}</div><h3>{t}</h3><p>{b}</p></article>
-            ))}
+            {g.items.map(([e, t, b, slug], i) => {
+              const has = !!slug && !!PROOF[slug];
+              return (
+                <article key={t + i} style={{ ["--i" as string]: i } as React.CSSProperties}
+                  className={has ? "has-proof" : undefined}
+                  {...(has ? { role: "button", tabIndex: 0, onClick: () => setOpen(slug), onKeyDown: (ev: React.KeyboardEvent) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setOpen(slug); } } } : {})}>
+                  <div className="eyebrow">{e}</div><h3>{t}</h3>{b && <p>{b}</p>}
+                  {has && <span className="proof-hint">View proof &rarr;</span>}
+                </article>
+              );
+            })}
           </div>
         </section>
       ))}
+      {open && <ProofView id={open} onClose={() => setOpen(null)} />}
     </>
   );
 }
