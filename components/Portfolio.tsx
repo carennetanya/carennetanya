@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Intro from "./Intro";
 import Modes from "./Modes";
-import Music from "./Music";
+import Music, { PlayerBar } from "./Music";
+import { player } from "@/lib/playlist";
 import SoundButton from "./SoundButton";
 import { clockIn, zoneOf, type ClockWho } from "@/lib/clock";
 import Panels, { type WorkSub } from "./Panels";
@@ -30,6 +31,8 @@ export default function Portfolio() {
   const [realTime, setRealTime] = useState(false);
   // Christmas decorations only from 1 to 31 December (the visitor's own date)
   const [xmas] = useState(() => new Date().getMonth() === 11);
+  // before the music box is opened: the Christmas Song in December, keshi the rest of the year
+  useEffect(() => { if (!player.get().open) player.set({ idx: xmas ? 1 : 0 }); }, [xmas]);
   const [song, setSong] = useState(false);
   const startSong = useCallback(() => setSong(true), []);
   const [who, setWho] = useState<ClockWho>("you");
@@ -129,6 +132,7 @@ export default function Portfolio() {
 
       <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} sun={sun} />
       <Music on={song} ready={go} xmas={xmas} />
+      <PlayerBar show={go && focus === null} />
       <SoundButton />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>

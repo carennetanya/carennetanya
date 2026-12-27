@@ -478,3 +478,26 @@ nav{transition:opacity .5s}
 @keyframes goPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
 .intro.leaving .introgo{opacity:0}
 @media (prefers-reduced-motion:reduce){.introgo,.introgo button{animation:none}}
+
+/* Caren's playlist: label at the top, song + controls at the bottom */
+.pl-top{position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:40;padding:8px 18px;border-radius:99px;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(36,18,22,.55);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,170,160,.45),0 6px 18px rgba(0,0,0,.25);white-space:nowrap;animation:plIn .6s cubic-bezier(.2,.9,.3,1.2) both}
+.pl-top span{color:#ff8f84;margin:0 6px}
+.pl-bar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 22px 12px;min-width:min(86vw,300px);border-radius:22px;color:#fff;background:rgba(36,18,22,.62);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,170,160,.4),0 10px 30px rgba(0,0,0,.35);animation:plBarIn .7s cubic-bezier(.2,.9,.3,1.1) both}
+.pl-title{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;animation:plIn .5s ease both}
+.pl-title b{font:600 clamp(17px,4.4vw,22px)/1.1 "Fredoka","Baloo 2","Nunito",system-ui,sans-serif;letter-spacing:.01em}
+.pl-title i{font:600 11px/1.2 var(--mono);letter-spacing:.08em;opacity:.75;font-style:normal;text-transform:uppercase}
+.pl-btns{display:flex;align-items:center;gap:14px}
+.pl-btns button{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:transform .15s,background .2s}
+.pl-btns button:hover{background:rgba(255,255,255,.14);transform:scale(1.08)}
+.pl-btns button:active{transform:scale(.94)}
+.pl-btns button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pl-btns .main{width:48px;height:48px;background:#ff6b5e;box-shadow:0 4px 14px rgba(255,107,94,.5)}
+.pl-btns .main:hover{background:#ff8074}
+@keyframes plIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes plBarIn{from{opacity:0;transform:translateX(-50%) translateY(26px)}to{opacity:1;transform:translateX(-50%)}}
+.pl-title{animation-name:plTitle}
+@keyframes plTitle{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:1000px){.pl-top{top:108px}}
+body.modal .pl-top,body.modal .pl-bar,body.work3d .pl-top,body.work3d .pl-bar,body.screenview .pl-top,body.screenview .pl-bar{display:none}
+@media (prefers-reduced-motion:reduce){.pl-top,.pl-bar,.pl-title{animation:none}}
+body:has(.pl-bar) .hint{opacity:0}

@@ -3,11 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SOUND_EVT, isMuted } from "@/lib/sfx";
 
-/** December: The Christmas Song, Shawn Mendes & Camila Cabello. The rest of the year: keshi, "I Choose You". */
-const SONGS = {
-  xmas: { id: "aBTH6D0UL-Q", title: "The Christmas Song", by: "Camila Cabello & Shawn Mendes" },
-  year: { id: "boMFsedHSBg", title: "I Choose You", by: "keshi" },
-};
+import { TRACKS, player, usePlayer } from "@/lib/playlist";
+
 const srcOf = (id: string) =>
   `https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
 
@@ -17,9 +14,9 @@ const srcOf = (id: string) =>
  * If the browser still blocks it, the first tap anywhere on the page starts it.
  */
 export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean; xmas: boolean }) {
-  const song = xmas ? SONGS.xmas : SONGS.year;
+  const { idx, paused, open } = usePlayer();
+  const song = TRACKS[idx];
   const frame = useRef<HTMLIFrameElement>(null);
-  const [paused, setPaused] = useState(false);
   const [showNp, setShowNp] = useState(false);
   const playing = useRef(false);
   const vol = useRef(100);
@@ -54,9 +51,13 @@ export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean
   useEffect(() => {
     if (!on || !ready) return;
     setShowNp(true);
-    const t = window.setTimeout(() => setShowNp(false), 7000);
+    const t = window.setTimeout(() => setShowNp(false), 6000);
     return () => window.clearTimeout(t);
-  }, [on, ready]);
+  }, [on, ready, idx]);
+
+  // a new song starts fresh; pausing / resuming comes from the player bar
+  useEffect(() => { playing.current = false; }, [idx]);
+  useEffect(() => { if (on && playing.current) send(paused ? "pauseVideo" : "playVideo"); }, [paused, on]);
 
   useEffect(() => {
     if (!on) return;
@@ -66,8 +67,8 @@ export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean
       try {
         const d = JSON.parse(e.data);
         const st = d?.info?.playerState ?? (d?.event === "onStateChange" ? d.info : undefined);
-        if (st === 1) { playing.current = true; setPaused(false); }
-        else if (st === 2) setPaused(true);
+        if (st === 1) { playing.current = true; player.set({ paused: false }); }
+        else if (st === 2) player.set({ paused: true });
       } catch { /* not ours */ }
     };
     window.addEventListener("message", onMsg);
@@ -86,10 +87,12 @@ export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean
   }, [on]);
 
   if (!on) return null;
+  void open;
   return (
     <>
       {/* the video itself stays out of sight: only the sound is wanted */}
       <iframe
+        key={song.id}
         ref={frame}
         className="songframe"
         title={`${song.title}, ${song.by}`}
@@ -110,6 +113,29 @@ export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean
         </div>
         <div className="np-song">{song.title} <i>({song.by})</i></div>
       </div>}
+    </>
+  );
+}
+
+/** Shown while the music box is open: "Caren's playlist" at the top, the song and its controls at the bottom. */
+export function PlayerBar({ show }: { show: boolean }) {
+  const { open, idx, paused } = usePlayer();
+  const t = TRACKS[idx];
+  if (!open || !show) return null;
+  const ic = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true } as const;
+  return (
+    <>
+      <div className="pl-top" role="status"><span aria-hidden="true">&#9835;</span> Caren&apos;s playlist <span aria-hidden="true">&#9835;</span></div>
+      <div className="pl-bar" role="group" aria-label="Music player">
+        <div className="pl-title" key={t.id}><b>{t.title}</b><i>{t.by}</i></div>
+        <div className="pl-btns">
+          <button type="button" onClick={() => player.prev()} aria-label="Previous song"><svg {...ic}><path d="M6 5h2v14H6zM20 5v14L9.5 12z" /></svg></button>
+          <button type="button" className="main" onClick={() => player.togglePause()} aria-label={paused ? "Play" : "Pause"}>
+            {paused ? <svg {...ic}><path d="M8 5v14l11-7z" /></svg> : <svg {...ic}><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>}
+          </button>
+          <button type="button" onClick={() => player.next()} aria-label="Next song"><svg {...ic}><path d="M16 5h2v14h-2zM4 5v14l10.5-7z" /></svg></button>
+        </div>
+      </div>
     </>
   );
 }

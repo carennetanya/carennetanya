@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox, useCursor } from "@react-three/drei";
 import { ME } from "@/lib/me";
+import { player, usePlayer } from "@/lib/playlist";
 import {
   canvasTex, paintCloth, paintEnvelope, paintIdBack, paintIdCard, paintKnit, paintTag, paintWeave, paintWardrobeDoor, paintWardrobeMirror,
   GOLD, OAK, WOOD, WOOD_DARK, WOOD_TRIM,
@@ -197,76 +198,123 @@ function noteTex(ch: string) {
   });
 }
 
-function MusicBox() {
+function MusicBox({ active }: { active: boolean }) {
+  const { open } = usePlayer();
+  const [hov, setHov] = useState(false);
+  useCursor(hov && active);
+  const o = useRef(0); // 0 closed .. 1 open
+  const t0 = useRef(-1); // when the lid finished opening: the notes burst out from here
+  const lid = useRef<THREE.Group>(null);
+  const inner = useRef<THREE.Group>(null);
   const disc1 = useRef<THREE.Mesh>(null);
   const disc2 = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Mesh>(null);
+  const body = useRef<THREE.Group>(null);
   const tex = useMemo(() => [canvasTex(256, 256, (g, w, h) => paintDisc(g, w, h, 0.4)), canvasTex(256, 256, (g, w, h) => paintDisc(g, w, h, 2.1))], []);
-  const notes = useMemo(() => ["\u266A", "\u266B", "\u266A", "\u266B", "\u266A"].map((c) => noteTex(c)), []);
+  const notes = useMemo(() => ["\u266A", "\u266B", "\u266A", "\u266B", "\u266A", "\u266B"].map((c) => noteTex(c)), []);
   const sprites = useRef<(THREE.Sprite | null)[]>([]);
-  useFrame((st) => {
+  useFrame((st, dt) => {
     const t = st.clock.elapsedTime;
-    if (disc1.current) disc1.current.rotation.y = t * 2.2;
-    if (disc2.current) { disc2.current.rotation.y = t * 1.6; disc2.current.position.y = 0.72 + Math.sin(t * 1.3) * 0.025; }
+    const d = Math.min(dt, 0.05);
+    o.current = THREE.MathUtils.clamp(o.current + (open ? d / 0.9 : -d / 0.6), 0, 1);
+    const e = easeIO(o.current);
+    if (open && o.current >= 0.55 && t0.current < 0) t0.current = t;
+    if (!open && o.current <= 0) t0.current = -1;
+    if (lid.current) lid.current.rotation.x = THREE.MathUtils.lerp(1.5, -0.24, e);
+    if (inner.current) inner.current.visible = o.current > 0.02;
+    if (body.current) body.current.position.y = !open && hov && active ? Math.sin(t * 9) * 0.006 + 0.01 : 0;
+    const spin = Math.max(0, (o.current - 0.4) / 0.6);
+    if (disc1.current) disc1.current.rotation.y += d * 3.2 * spin;
+    if (disc2.current) {
+      disc2.current.rotation.y += d * 1.8 * spin;
+      disc2.current.position.y = 0.42 + 0.3 * e + Math.sin(t * 1.3) * 0.025 * e;
+      disc2.current.scale.setScalar(Math.max(0.001, e));
+    }
     if (ring.current) { ring.current.rotation.z = t * 0.5; ring.current.rotation.x = 1.0 + Math.sin(t * 0.7) * 0.08; }
     sprites.current.forEach((sp, i) => {
       if (!sp) return;
-      const ph = (t * 0.32 + i / notes.length) % 1;
-      sp.position.set(0.15 + Math.sin(ph * 6.2 + i * 1.7) * 0.4 + (i - 2) * 0.14, 0.7 + ph * 0.5, 0.12 + Math.cos(ph * 5 + i) * 0.1);
-      const sc = 0.2 + 0.12 * Math.sin(Math.min(1, ph * 1.3) * Math.PI);
+      const m = sp.material as THREE.SpriteMaterial;
+      if (t0.current < 0 || !open) {
+        // closed: one small note bobs above the lid as a hint to tap it
+        const on = i === 0 && o.current < 0.05;
+        sp.position.set(0.1, 0.62 + Math.sin(t * 2.1) * 0.05, 0.1);
+        sp.scale.setScalar(on ? 0.2 : 0.001);
+        m.opacity = on ? 0.55 + 0.25 * Math.sin(t * 2.1) : 0;
+        return;
+      }
+      const since = t - t0.current;
+      const pop = Math.min(1, since * 2.2 + i * 0.0);
+      const ph = (since * 0.3 + i / notes.length) % 1;
+      const burst = Math.exp(-since * 1.6);
+      sp.position.set(0.15 + Math.sin(ph * 6.2 + i * 1.7) * 0.4 + (i - 2.5) * (0.12 + 0.2 * burst), 0.7 + ph * 0.5 + burst * 0.1, 0.12 + Math.cos(ph * 5 + i) * 0.1);
+      const sc = (0.2 + 0.12 * Math.sin(Math.min(1, ph * 1.3) * Math.PI)) * Math.max(0.001, easeOutBack(pop));
       sp.scale.set(sc, sc, 1);
-      (sp.material as THREE.SpriteMaterial).opacity = Math.sin(ph * Math.PI) * 0.95;
+      m.opacity = Math.max(Math.sin(ph * Math.PI), 0.35 * burst) * 0.95;
     });
   });
   const coral = "#e8665b", deep = "#c24a41";
   return (
-    <group>
-      {/* the base */}
-      <RoundedBox args={[1.5, 0.3, 0.78]} radius={0.05} smoothness={3} position={[0, 0.18, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={coral} roughness={0.55} />
-      </RoundedBox>
-      <RoundedBox args={[1.54, 0.05, 0.82]} radius={0.02} smoothness={2} position={[0, 0.345, 0]} castShadow>
-        <meshStandardMaterial color={deep} roughness={0.5} />
-      </RoundedBox>
-      {[[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]].map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.025, z]}><cylinderGeometry args={[0.05, 0.06, 0.05, 14]} /><meshStandardMaterial color="#b5372f" roughness={0.6} /></mesh>
-      ))}
-      {/* front panel: little buttons and a slot */}
-      <Box s={[0.34, 0.09, 0.012]} p={[0.46, 0.17, 0.394]} c="#f6d8d2" ro={0.5} />
-      {[-0.36, -0.24, -0.12].map((x, i) => <Cyl key={i} r={0.028} h={0.02} p={[x, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c="#fff1ec" ro={0.4} />)}
-      <Cyl r={0.03} h={0.02} p={[0.1, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c="#ffd24a" ro={0.4} />
-      {/* turntable platter, a disc on it, and the tonearm */}
-      <Cyl r={0.34} h={0.04} p={[-0.18, 0.39, 0.02]} c="#f08c82" ro={0.5} />
-      <mesh ref={disc1} position={[-0.18, 0.425, 0.02]} castShadow>
-        <cylinderGeometry args={[0.31, 0.31, 0.012, 48]} />
-        <meshStandardMaterial map={tex[0]} roughness={0.35} metalness={0.15} />
-      </mesh>
-      <Cyl r={0.022} h={0.1} p={[0.5, 0.42, -0.2]} c="#f3d6d0" ro={0.4} />
-      <Box s={[0.34, 0.016, 0.02]} p={[0.37, 0.47, -0.12]} r={[0, 0.9, 0]} c="#f6e6e1" ro={0.35} />
-      {/* the open glass lid, tilted back */}
-      <mesh position={[0, 0.78, -0.33]} rotation={[-0.22, 0, 0]}>
-        <boxGeometry args={[1.46, 0.78, 0.022]} />
-        <meshStandardMaterial color="#ff7a6e" transparent opacity={0.26} roughness={0.15} metalness={0.1} depthWrite={false} />
-      </mesh>
-      {/* a second disc hovering above, tilted and turning, inside a glowing ring */}
-      <group position={[0.18, 0.72, 0]} ref={disc2}>
-        <group rotation={[-0.75, 0, 0.35]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.34, 0.34, 0.012, 48]} />
-            <meshStandardMaterial map={tex[1]} roughness={0.35} metalness={0.15} />
+    <group
+      onPointerOver={(e) => { e.stopPropagation(); setHov(true); }}
+      onPointerOut={() => setHov(false)}
+      onClick={(e) => { if (!active) return; e.stopPropagation(); player.toggleBox(); }}
+    >
+      <group ref={body}>
+        <RoundedBox args={[1.5, 0.3, 0.78]} radius={0.05} smoothness={3} position={[0, 0.18, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={coral} roughness={0.55} />
+        </RoundedBox>
+        <RoundedBox args={[1.54, 0.05, 0.82]} radius={0.02} smoothness={2} position={[0, 0.345, 0]} castShadow>
+          <meshStandardMaterial color={deep} roughness={0.5} />
+        </RoundedBox>
+        {[[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]].map(([x, z], i) => (
+          <mesh key={i} position={[x, 0.025, z]}><cylinderGeometry args={[0.05, 0.06, 0.05, 14]} /><meshStandardMaterial color="#b5372f" roughness={0.6} /></mesh>
+        ))}
+        <Box s={[0.34, 0.09, 0.012]} p={[0.46, 0.17, 0.394]} c="#f6d8d2" ro={0.5} />
+        {[-0.36, -0.24, -0.12].map((x, i) => <Cyl key={i} r={0.028} h={0.02} p={[x, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c="#fff1ec" ro={0.4} />)}
+        <Cyl r={0.03} h={0.02} p={[0.1, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c={open ? "#5affa0" : "#ffd24a"} ro={0.4} />
+        {/* the clasp on the lid */}
+        <Box s={[0.12, 0.05, 0.02]} p={[0, 0.375, 0.405]} c="#ffd98a" ro={0.35} />
+        {/* the lid, hinged at the back edge: down over the platter when closed, tilted back when open */}
+        <group ref={lid} position={[0, 0.372, -0.38]} rotation={[1.5, 0, 0]}>
+          <mesh position={[0, 0.39, 0]}>
+            <boxGeometry args={[1.46, 0.78, 0.022]} />
+            <meshStandardMaterial color="#ff7a6e" transparent opacity={0.34} roughness={0.15} metalness={0.1} depthWrite={false} />
+          </mesh>
+          <mesh position={[0, 0.39, 0]}>
+            <boxGeometry args={[1.5, 0.82, 0.01]} />
+            <meshStandardMaterial color="#d9574c" transparent opacity={0.0} />
+          </mesh>
+          <Box s={[1.5, 0.03, 0.04]} p={[0, 0.78, 0]} c={deep} ro={0.5} />
+        </group>
+        <Box s={[1.5, 0.03, 0.04]} p={[0, 0.372, -0.38]} c={deep} ro={0.5} />
+      </group>
+      <group ref={inner} visible={false}>
+        <Cyl r={0.34} h={0.04} p={[-0.18, 0.39, 0.02]} c="#f08c82" ro={0.5} />
+        <mesh ref={disc1} position={[-0.18, 0.425, 0.02]} castShadow>
+          <cylinderGeometry args={[0.31, 0.31, 0.012, 48]} />
+          <meshStandardMaterial map={tex[0]} roughness={0.35} metalness={0.15} />
+        </mesh>
+        <Cyl r={0.022} h={0.1} p={[0.5, 0.42, -0.2]} c="#f3d6d0" ro={0.4} />
+        <Box s={[0.34, 0.016, 0.02]} p={[0.37, 0.47, -0.12]} r={[0, 0.9, 0]} c="#f6e6e1" ro={0.35} />
+        <group position={[0.18, 0.42, 0]} ref={disc2}>
+          <group rotation={[-0.75, 0, 0.35]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[0.34, 0.34, 0.012, 48]} />
+              <meshStandardMaterial map={tex[1]} roughness={0.35} metalness={0.15} />
+            </mesh>
+          </group>
+          <mesh ref={ring}>
+            <torusGeometry args={[0.46, 0.008, 8, 72]} />
+            <meshBasicMaterial color="#ffe9e4" toneMapped={false} />
           </mesh>
         </group>
-        <mesh ref={ring}>
-          <torusGeometry args={[0.46, 0.008, 8, 72]} />
-          <meshBasicMaterial color="#ffe9e4" toneMapped={false} />
-        </mesh>
+        <pointLight position={[0, 0.9, 0.3]} intensity={0.9} distance={2.2} color="#ff9a8d" />
       </group>
       {notes.map((t, i) => (
-        <sprite key={i} ref={(el) => { sprites.current[i] = el; }}>
-          <spriteMaterial map={t} transparent depthWrite={false} toneMapped={false} />
+        <sprite key={i} ref={(el) => { sprites.current[i] = el; }} scale={[0.001, 0.001, 1]}>
+          <spriteMaterial map={t} transparent depthWrite={false} toneMapped={false} opacity={0} />
         </sprite>
       ))}
-      <pointLight position={[0, 0.9, 0.3]} intensity={0.9} distance={2.2} color="#ff9a8d" />
     </group>
   );
 }
@@ -658,7 +706,7 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, skill
       <Box s={[0.22, H, D + 0.12]} p={[X0 - 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
       <Box s={[0.22, H, D + 0.12]} p={[X1 + 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
 
-      <group position={[0, 4.04, 0.05]} scale={0.8}><MusicBox /></group>
+      <group position={[0, 4.04, 0.05]} scale={0.8}><MusicBox active={active} /></group>
       <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D out={skillsOut} onLid={onSkillsLid} /></Item>
       <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} live={workLive} onFolder={onFolder} chosen={chosenFolder} /></Item>
       <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>
