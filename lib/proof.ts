@@ -99,7 +99,7 @@ export const PROOF: Record<string, Proof> = {
     title: "Moody Study",
     meta: "1st Place Winner · April 2026",
     slots: 2,
-    captions: ["Certificate and trophy for 1st place.", "Our cross-platform solution (Vue/Vite and Flutter) with AI-automated study summaries."],
+    captions: ["Certificate and trophy for 1st place."],
   },
   wcc: {
     title: "National Web Creation Competition (WCC 2026)",

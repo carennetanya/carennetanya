@@ -28,7 +28,8 @@ export default function Portfolio() {
 
   // Real time mode: sky and room follow the visitor's clock. Off = always night.
   const [realTime, setRealTime] = useState(false);
-  const xmas = true; // Christmas is the permanent theme
+  // Christmas decorations only from 1 to 31 December (the visitor's own date)
+  const [xmas] = useState(() => new Date().getMonth() === 11);
   const [song, setSong] = useState(false);
   const startSong = useCallback(() => setSong(true), []);
   const [who, setWho] = useState<ClockWho>("you");

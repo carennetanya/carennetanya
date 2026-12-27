@@ -469,3 +469,12 @@ nav{transition:opacity .5s}
 @keyframes proofIn{from{opacity:0;transform:translateY(26px) scale(.94) rotateX(8deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.proof,.proof-sheet,.proof-grid figure{animation:none}}
 .proof-soon{margin:8px 0 0;font:600 12px var(--mono);color:#5a3d1c}
+.introgo{position:absolute;left:0;right:0;bottom:clamp(70px,16vh,150px);display:flex;justify-content:center;z-index:3;animation:goIn .9s cubic-bezier(.2,.9,.3,1.2) both}
+.introgo button{all:unset;box-sizing:border-box;cursor:pointer;padding:16px 34px;border-radius:99px;color:#fff;font:600 clamp(20px,4.6vw,28px)/1 "Fredoka","Baloo 2","Nunito","Trebuchet MS",system-ui,sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#ff5a52,#d8261d);box-shadow:0 6px 0 #8f1610,0 14px 30px rgba(216,38,29,.45),inset 0 2px 0 rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s;animation:goPulse 2.2s ease-in-out 1s infinite}
+.introgo button:hover{transform:translateY(-2px)}
+.introgo button:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1610,0 8px 18px rgba(216,38,29,.4),inset 0 2px 0 rgba(255,255,255,.35)}
+.introgo button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@keyframes goIn{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
+@keyframes goPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+.intro.leaving .introgo{opacity:0}
+@media (prefers-reduced-motion:reduce){.introgo,.introgo button{animation:none}}
