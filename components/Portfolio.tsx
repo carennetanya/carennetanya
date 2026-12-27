@@ -128,7 +128,7 @@ export default function Portfolio() {
       <Intro onDone={onIntroEnd} onSong={startSong} />
 
       <Modes show={go} realTime={realTime} setRealTime={setRealTime} who={who} setWho={setWho} sun={sun} />
-      <Music on={song} ready={go} />
+      <Music on={song} ready={go} xmas={xmas} />
       <SoundButton />
 
       <button className="close" aria-label="Close panel" onClick={onClose}>&times;</button>

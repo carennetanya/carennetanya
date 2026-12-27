@@ -170,23 +170,105 @@ function About3D() {
   );
 }
 
-/* ---- Top shelf: neatly folded clothes ---- */
-function Clothes3D() {
-  const mats = useMemo(() => {
-    const mk = (c: string, stripe?: string) => new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => paintCloth(g, w, h, c, stripe)), roughness: 0.95 });
-    return [mk("#efe6d6"), mk("#d9a7b0"), mk("#9fb7a0"), mk("#6f8fb5", "#8aa7c9"), mk("#f6f2ea"), mk("#c46a5a"), mk("#e8d3a8"), mk("#2a3a5c"), mk("#c9b6d9")];
-  }, []);
-  const big: [number, number, number, number][] = [[0, 0.17, 0.9, 0.62], [1, 0.16, 0.88, 0.6], [2, 0.17, 0.9, 0.62], [3, 0.16, 0.86, 0.6], [4, 0.17, 0.9, 0.62], [5, 0.15, 0.88, 0.6]];
-  const small: [number, number, number, number][] = [[6, 0.15, 0.7, 0.5], [7, 0.15, 0.68, 0.5], [8, 0.14, 0.7, 0.5]];
-  const stack = (list: typeof big, x: number) => {
-    let y = 0;
-    return list.map(([mi, h, w, d], i) => {
-      const el = <Soft key={i} s={[w, h, d]} p={[x + ((i * 7) % 3 - 1) * 0.012, y + h / 2, 0]} r={((i * 5) % 3 - 1) * 0.025} rad={0.045} m={mats[mi]} />;
-      y += h;
-      return el;
+/* ---- Top shelf: a music box with spinning discs and floating notes ---- */
+function paintDisc(g: CanvasRenderingContext2D, w: number, h: number, hue: number) {
+  const cx = w / 2, cy = h / 2, R = w / 2;
+  const base = g.createRadialGradient(cx, cy, R * 0.12, cx, cy, R);
+  base.addColorStop(0, "#ff8f84"); base.addColorStop(1, "#e2584d");
+  g.fillStyle = base; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+  g.lineWidth = 1.2;
+  for (let r = R * 0.34; r < R * 0.97; r += R * 0.045) { g.strokeStyle = `rgba(120,25,25,${0.16 + 0.1 * Math.sin(r)})`; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); }
+  // a soft sheen that makes the spin readable
+  const sh = g.createConicGradient(hue, cx, cy);
+  sh.addColorStop(0, "rgba(255,255,255,0)"); sh.addColorStop(0.08, "rgba(255,235,225,.5)"); sh.addColorStop(0.16, "rgba(255,255,255,0)");
+  sh.addColorStop(0.5, "rgba(255,255,255,0)"); sh.addColorStop(0.58, "rgba(255,235,225,.5)"); sh.addColorStop(0.66, "rgba(255,255,255,0)"); sh.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = sh; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.arc(cx, cy, R * 0.3, 0, Math.PI * 2, true); g.fill();
+  g.fillStyle = "#16224a"; g.beginPath(); g.arc(cx, cy, R * 0.3, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(255,170,160,.7)"; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R * 0.22, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#e9e3ff"; g.beginPath(); g.arc(cx, cy, R * 0.035, 0, Math.PI * 2); g.fill();
+}
+
+function noteTex(ch: string) {
+  return canvasTex(96, 96, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.font = "700 74px 'DM Sans', serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.shadowColor = "rgba(255,120,110,.95)"; g.shadowBlur = 14; g.fillStyle = "#fff4f0";
+    g.fillText(ch, w / 2, h / 2 + 4);
+  });
+}
+
+function MusicBox() {
+  const disc1 = useRef<THREE.Mesh>(null);
+  const disc2 = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const tex = useMemo(() => [canvasTex(256, 256, (g, w, h) => paintDisc(g, w, h, 0.4)), canvasTex(256, 256, (g, w, h) => paintDisc(g, w, h, 2.1))], []);
+  const notes = useMemo(() => ["\u266A", "\u266B", "\u266A", "\u266B", "\u266A"].map((c) => noteTex(c)), []);
+  const sprites = useRef<(THREE.Sprite | null)[]>([]);
+  useFrame((st) => {
+    const t = st.clock.elapsedTime;
+    if (disc1.current) disc1.current.rotation.y = t * 2.2;
+    if (disc2.current) { disc2.current.rotation.y = t * 1.6; disc2.current.position.y = 0.72 + Math.sin(t * 1.3) * 0.025; }
+    if (ring.current) { ring.current.rotation.z = t * 0.5; ring.current.rotation.x = 1.0 + Math.sin(t * 0.7) * 0.08; }
+    sprites.current.forEach((sp, i) => {
+      if (!sp) return;
+      const ph = (t * 0.32 + i / notes.length) % 1;
+      sp.position.set(0.15 + Math.sin(ph * 6.2 + i * 1.7) * 0.4 + (i - 2) * 0.14, 0.7 + ph * 0.5, 0.12 + Math.cos(ph * 5 + i) * 0.1);
+      const sc = 0.2 + 0.12 * Math.sin(Math.min(1, ph * 1.3) * Math.PI);
+      sp.scale.set(sc, sc, 1);
+      (sp.material as THREE.SpriteMaterial).opacity = Math.sin(ph * Math.PI) * 0.95;
     });
-  };
-  return <group>{stack(big, -0.4)}{stack(small, 0.5)}</group>;
+  });
+  const coral = "#e8665b", deep = "#c24a41";
+  return (
+    <group>
+      {/* the base */}
+      <RoundedBox args={[1.5, 0.3, 0.78]} radius={0.05} smoothness={3} position={[0, 0.18, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={coral} roughness={0.55} />
+      </RoundedBox>
+      <RoundedBox args={[1.54, 0.05, 0.82]} radius={0.02} smoothness={2} position={[0, 0.345, 0]} castShadow>
+        <meshStandardMaterial color={deep} roughness={0.5} />
+      </RoundedBox>
+      {[[-0.65, -0.3], [0.65, -0.3], [-0.65, 0.3], [0.65, 0.3]].map(([x, z], i) => (
+        <mesh key={i} position={[x, 0.025, z]}><cylinderGeometry args={[0.05, 0.06, 0.05, 14]} /><meshStandardMaterial color="#b5372f" roughness={0.6} /></mesh>
+      ))}
+      {/* front panel: little buttons and a slot */}
+      <Box s={[0.34, 0.09, 0.012]} p={[0.46, 0.17, 0.394]} c="#f6d8d2" ro={0.5} />
+      {[-0.36, -0.24, -0.12].map((x, i) => <Cyl key={i} r={0.028} h={0.02} p={[x, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c="#fff1ec" ro={0.4} />)}
+      <Cyl r={0.03} h={0.02} p={[0.1, 0.18, 0.4]} rot={[Math.PI / 2, 0, 0]} c="#ffd24a" ro={0.4} />
+      {/* turntable platter, a disc on it, and the tonearm */}
+      <Cyl r={0.34} h={0.04} p={[-0.18, 0.39, 0.02]} c="#f08c82" ro={0.5} />
+      <mesh ref={disc1} position={[-0.18, 0.425, 0.02]} castShadow>
+        <cylinderGeometry args={[0.31, 0.31, 0.012, 48]} />
+        <meshStandardMaterial map={tex[0]} roughness={0.35} metalness={0.15} />
+      </mesh>
+      <Cyl r={0.022} h={0.1} p={[0.5, 0.42, -0.2]} c="#f3d6d0" ro={0.4} />
+      <Box s={[0.34, 0.016, 0.02]} p={[0.37, 0.47, -0.12]} r={[0, 0.9, 0]} c="#f6e6e1" ro={0.35} />
+      {/* the open glass lid, tilted back */}
+      <mesh position={[0, 0.78, -0.33]} rotation={[-0.22, 0, 0]}>
+        <boxGeometry args={[1.46, 0.78, 0.022]} />
+        <meshStandardMaterial color="#ff7a6e" transparent opacity={0.26} roughness={0.15} metalness={0.1} depthWrite={false} />
+      </mesh>
+      {/* a second disc hovering above, tilted and turning, inside a glowing ring */}
+      <group position={[0.18, 0.72, 0]} ref={disc2}>
+        <group rotation={[-0.75, 0, 0.35]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.34, 0.34, 0.012, 48]} />
+            <meshStandardMaterial map={tex[1]} roughness={0.35} metalness={0.15} />
+          </mesh>
+        </group>
+        <mesh ref={ring}>
+          <torusGeometry args={[0.46, 0.008, 8, 72]} />
+          <meshBasicMaterial color="#ffe9e4" toneMapped={false} />
+        </mesh>
+      </group>
+      {notes.map((t, i) => (
+        <sprite key={i} ref={(el) => { sprites.current[i] = el; }}>
+          <spriteMaterial map={t} transparent depthWrite={false} toneMapped={false} />
+        </sprite>
+      ))}
+      <pointLight position={[0, 0.9, 0.3]} intensity={0.9} distance={2.2} color="#ff9a8d" />
+    </group>
+  );
 }
 
 /* ---- Skills: a jewelry box whose lid swings open ---- */
@@ -576,7 +658,7 @@ export default function Wardrobe({ intro, active, hover, setHover, onPick, skill
       <Box s={[0.22, H, D + 0.12]} p={[X0 - 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
       <Box s={[0.22, H, D + 0.12]} p={[X1 + 0.05, H / 2, 0.02]} c={WOOD_TRIM} ro={0.55} />
 
-      <group position={[0, 4.04, 0.05]}><Clothes3D /></group>
+      <group position={[0, 4.04, 0.05]} scale={0.8}><MusicBox /></group>
       <Item k="skills" pos={[0, 2.79, 0.1]} {...shared}><Skills3D out={skillsOut} onLid={onSkillsLid} /></Item>
       <Item k="work" pos={[0, 1.54, 0.05]} {...shared}><Work3D out={workOut} live={workLive} onFolder={onFolder} chosen={chosenFolder} /></Item>
       <Item k="contact" pos={[0, 0.4, 0.05]} {...shared}><Contact3D /></Item>

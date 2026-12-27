@@ -3,17 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import { SOUND_EVT, isMuted } from "@/lib/sfx";
 
-/** The Christmas Song, Shawn Mendes & Camila Cabello (official ShawnMendesVEVO upload). */
-export const SONG_ID = "aBTH6D0UL-Q";
-const SONG_SRC =
-  `https://www.youtube.com/embed/${SONG_ID}?autoplay=1&loop=1&playlist=${SONG_ID}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
+/** December: The Christmas Song, Shawn Mendes & Camila Cabello. The rest of the year: keshi, "I Choose You". */
+const SONGS = {
+  xmas: { id: "aBTH6D0UL-Q", title: "The Christmas Song", by: "Camila Cabello & Shawn Mendes" },
+  year: { id: "boMFsedHSBg", title: "I Choose You", by: "keshi" },
+};
+const srcOf = (id: string) =>
+  `https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`;
 
 /**
  * The Christmas theme is permanent, so the song is too. It starts when the traffic light turns
  * green in the intro (the click that enabled sound, or Skip, is what lets the browser play it).
  * If the browser still blocks it, the first tap anywhere on the page starts it.
  */
-export default function Music({ on, ready }: { on: boolean; ready: boolean }) {
+export default function Music({ on, ready, xmas }: { on: boolean; ready: boolean; xmas: boolean }) {
+  const song = xmas ? SONGS.xmas : SONGS.year;
   const frame = useRef<HTMLIFrameElement>(null);
   const [paused, setPaused] = useState(false);
   const [showNp, setShowNp] = useState(false);
@@ -88,23 +92,23 @@ export default function Music({ on, ready }: { on: boolean; ready: boolean }) {
       <iframe
         ref={frame}
         className="songframe"
-        title="The Christmas Song, Shawn Mendes and Camila Cabello"
-        src={SONG_SRC}
+        title={`${song.title}, ${song.by}`}
+        src={srcOf(song.id)}
         allow="autoplay; encrypted-media"
         referrerPolicy="strict-origin-when-cross-origin"
         tabIndex={-1}
         aria-hidden="true"
         onLoad={() => { frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"); if (isMuted()) send("mute"); }}
       />
-      {showNp && <div className="nowplaying" role="status">
-        <span className="np-lights" aria-hidden="true" />
+      {showNp && <div className={"nowplaying" + (xmas ? "" : " plain")} role="status">
+        {xmas && <span className="np-lights" aria-hidden="true" />}
         <div className="np-top">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 15v-3a8 8 0 0116 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" fill="currentColor" /><rect x="17" y="14" width="4" height="6" rx="1.5" fill="currentColor" />
           </svg>
           <b>NOW PLAYING...</b>
         </div>
-        <div className="np-song">The Christmas Song <i>(Camila Cabello &amp; Shawn Mendes)</i></div>
+        <div className="np-song">{song.title} <i>({song.by})</i></div>
       </div>}
     </>
   );
